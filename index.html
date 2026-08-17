@@ -9,6 +9,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <style>
 :root {
   --gold: #d4a843;
@@ -560,6 +561,83 @@ button.tb-chip:hover { background: rgba(255,255,255,0.28); }
   margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
 }
 
+/* ══════════════════════════════════════
+   NEW DASHBOARD HUB STYLE — KPI cards with
+   accent border + icon, gauge rings, quick-access
+   row. Used by loadEmpDashboardHub() / loadAdminDashboardHub().
+   ══════════════════════════════════════ */
+.dh-kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.dh-kpi-card {
+  background: var(--card); border-radius: var(--r2); padding: 13px 14px;
+  border-left: 4px solid var(--dh-accent, var(--purple)); box-shadow: 0 2px 10px rgba(107,33,168,0.08);
+  cursor: pointer; transition: transform 0.15s;
+}
+.dh-kpi-card:active { transform: scale(0.97); }
+.dh-kpi-label { font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.4px; display: flex; align-items: center; gap: 5px; }
+.dh-kpi-val { font-family: 'Playfair Display', serif; font-size: 19px; font-weight: 800; color: var(--text); margin-top: 4px; }
+.dh-kpi-sub { font-size: 10.5px; color: var(--text3); margin-top: 3px; line-height: 1.5; }
+.dh-panel {
+  background: var(--card); border-radius: var(--r); padding: 14px; margin-bottom: 10px;
+  box-shadow: 0 2px 12px rgba(107,33,168,0.08); cursor: pointer;
+}
+.dh-panel-title { font-size: 12.5px; font-weight: 800; color: var(--purple); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.dh-gauge-row { display: flex; gap: 10px; }
+.dh-gauge-box { flex: 1; text-align: center; }
+.dh-gauge-wrap { position: relative; height: 90px; display: flex; align-items: center; justify-content: center; }
+.dh-gauge-label { position: absolute; text-align: center; }
+.dh-gauge-label .num { font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 800; color: var(--text); }
+.dh-gauge-label .sub { font-size: 8.5px; color: var(--text3); font-weight: 700; text-transform: uppercase; }
+.dh-alert-card { border-radius: var(--r); overflow: hidden; margin-bottom: 10px; box-shadow: 0 4px 14px rgba(220,38,38,0.25); }
+.dh-alert-inner { background: linear-gradient(135deg,#dc2626,#991b1b); padding: 12px 16px; }
+.dh-quick-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-top: 4px; }
+.dh-quick-item {
+  background: var(--card); border: 1.5px solid var(--border); border-radius: var(--r2);
+  padding: 10px 4px; text-align: center; font-size: 10px; font-weight: 700; color: var(--text2); cursor: pointer;
+}
+.dh-quick-item:active { background: var(--purple-bg); border-color: var(--gold); }
+.dh-quick-item .qi { font-size: 17px; display: block; margin-bottom: 4px; }
+
+/* ── Dashboard Hub v2 — per-module detail panels (Leave/Loyalty/Golden
+   Plan/KPI/DSR/Walk-in/Checklist) added on top of the KPI-card row above.
+   Mobile: everything just stacks (dh-panel's own margin-bottom does the
+   work). Desktop: dh-panels-grid below turns into a real multi-column
+   grid — see the min-width:1024px block further down. ── */
+.dh-panels-grid { display: block; }
+.dh-stat-grid6 { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+.dh-stat-box2 { background: var(--bg2, #f8f5ff); border-radius: 10px; padding: 9px 6px; text-align: center; }
+.dh-stat-box2 .v { font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 800; }
+.dh-stat-box2 .l { font-size: 9px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .3px; margin-top: 2px; }
+.dh-subhead { font-size: 11px; font-weight: 800; color: var(--text2); margin: 12px 0 6px; display: flex; align-items: center; gap: 5px; }
+.dh-mini-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 6px 0; border-top: 1px solid var(--border); }
+.dh-mini-row:first-of-type { border-top: none; }
+.dh-mini-name { color: var(--text); font-weight: 600; }
+.dh-mini-val { color: var(--purple); font-weight: 800; white-space: nowrap; }
+.dh-name-chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.dh-name-chip { background: #fff0f0; color: #b91c1c; border: 1px solid #fecaca; border-radius: 20px; padding: 3px 10px; font-size: 10.5px; font-weight: 700; }
+.dh-name-chip.ok { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
+.dh-split2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.dh-split-box { background: var(--bg2, #f8f5ff); border-radius: 10px; padding: 9px 10px; }
+.dh-split-box .t { font-size: 9.5px; font-weight: 800; color: var(--text3); text-transform: uppercase; margin-bottom: 4px; }
+.dh-split-box .row { display: flex; justify-content: space-between; font-size: 11px; padding: 2px 0; }
+.dh-empty-mini { font-size: 11px; color: var(--text3); font-style: italic; padding: 4px 0; }
+.dh-chart-wrap { position: relative; height: 150px; margin-top: 4px; }
+
+/* ── Desktop (≥1024px) — richer multi-column dashboard, per the
+   Desktop/Mobile spec: sidebar stays as-is (unchanged app chrome), but
+   inside the Dashboard Hub itself the KPI row widens and the detail
+   panels below arrange into a real grid instead of one long mobile
+   column, exactly like the reference layout's desktop view. ── */
+@media (min-width: 1024px) {
+  #admin-dashboard-hub .dh-kpi-grid, #emp-dashboard-hub .dh-kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  #admin-dashboard-hub .dh-panels-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; align-items: start;
+  }
+  #admin-dashboard-hub .dh-panels-grid .dh-panel-wide { grid-column: 1 / -1; }
+  #admin-dashboard-hub .dh-panel { margin-bottom: 0; }
+  #admin-dashboard-hub .dh-quick-row { grid-template-columns: repeat(7, 1fr); }
+  #admin-dashboard-hub .dh-stat-grid6 { grid-template-columns: repeat(6,1fr); }
+}
+
 /* Stats Grid */
 .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
 .stat-box {
@@ -640,6 +718,40 @@ button.tb-chip:hover { background: rgba(255,255,255,0.28); }
   background-size: 24px 24px, 13px 13px;
 }
 .form-row select:hover { border-color: var(--purple-mid); transform: translateY(-1px); }
+/* v-fix (UI audit — "No plain black/default controls"): several
+   dropdowns across the portal (Direct Action employee/leave-type/mode,
+   Employee Wise picker, Settings employee/admin pickers, Overdue Leads
+   employee filter, Events month pickers) were bare <select> elements
+   with no class at all, so they fell back to the browser's native
+   default appearance instead of the same purple/premium look every
+   other dropdown has. This is the exact same rule as ".form-row
+   select" above, just usable directly on a <select> without needing a
+   .form-row parent wrapper (some of these sit in flex rows or plain
+   divs where wrapping wasn't practical). */
+.uniform-select {
+  width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: var(--r2);
+  font-family: 'DM Sans', sans-serif; font-size: 16px; color: var(--text); background: var(--bg);
+  outline: none; transition: all 0.2s;
+  appearance: none; -webkit-appearance: none; -moz-appearance: none;
+  cursor: pointer; padding-right: 44px; font-weight: 600;
+  background-image:
+    linear-gradient(135deg, var(--purple-mid), var(--purple)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat, no-repeat;
+  background-position: right 6px center, right 12px center;
+  background-size: 24px 24px, 13px 13px;
+}
+.uniform-select:focus { border-color: var(--purple-mid); background-color: #fff; box-shadow: 0 0 0 3px rgba(124,58,237,0.12); }
+.uniform-select:hover { border-color: var(--purple-mid); transform: translateY(-1px); }
+/* Same fix as .uniform-select above, for plain text/date <input>s that
+   sit outside a .form-row wrapper (date-range filter pairs, search
+   boxes) and were otherwise falling back to native browser styling. */
+.uniform-input {
+  width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: var(--r2);
+  font-family: 'DM Sans', sans-serif; font-size: 16px; color: var(--text); background: var(--bg);
+  outline: none; transition: all 0.2s;
+}
+.uniform-input:focus { border-color: var(--purple-mid); background: #fff; box-shadow: 0 0 0 3px rgba(124,58,237,0.12); }
 .form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 /* Calendar — shrunk to ~75% of original */
@@ -1017,15 +1129,33 @@ table.loy-detail td:first-child { font-weight:700; color:var(--text3); width:42%
 .dsr-receipt-hd{background:linear-gradient(135deg,var(--purple-dark),var(--purple));padding:10px 14px;display:flex;justify-content:space-between;align-items:center;}
 .dsr-receipt-id{color:#fff;font-weight:800;font-size:13px;}
 .dsr-receipt-body{padding:12px 14px;background:#fffdf7;}
-.dsr-cust-name{font-size:16px;font-weight:800;color:var(--purple);font-family:'Playfair Display',serif;}
-.dsr-cust-addr{font-size:12.5px;color:var(--text);margin-top:2px;}
+.dsr-cust-name{font-size:16px;font-weight:800;color:var(--purple);font-family:'DM Sans',sans-serif;}
+.dsr-cust-addr{font-size:12.5px;color:var(--text);margin-top:2px;text-transform:uppercase;}
 .dsr-meta-row{font-size:11px;color:var(--text3);margin-top:6px;padding-bottom:8px;border-bottom:1px dashed var(--border);}
-.dsr-items-wrap{margin-top:8px;}
+.dsr-items-wrap{margin-top:8px;overflow-x:auto;}
 .dsr-item-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px;gap:8px;}
 .dsr-item-row:last-child{border-bottom:none;}
 .dsr-item-sub{color:var(--text3);font-weight:500;font-size:11px;}
+/* Items table — replaces the old .dsr-item-row stacked layout so gold/silver
+   item rows read as a proper table, with the product name picked out in
+   red/bold ahead of its design-tunch-weight-tag details (same base font,
+   just recoloured + weighted for emphasis). */
+.dsr-items-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:2px;}
+.dsr-items-table thead th{background:var(--purple-bg);color:var(--purple);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:0.4px;text-align:left;padding:6px 8px;white-space:nowrap;border-bottom:1.5px solid var(--purple-mid);}
+.dsr-items-table tbody td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top;}
+.dsr-items-table tbody tr:last-child td{border-bottom:none;}
+.dsr-items-table tbody tr:nth-child(even) td{background:var(--bg);}
+.dsr-item-name{color:var(--red);font-weight:800;}
 .dsr-photo-btn{flex-shrink:0;padding:5px 12px;font-size:11px;font-weight:700;border:1.5px solid var(--purple-mid);border-radius:16px;background:var(--purple-bg);color:var(--purple);cursor:pointer;}
 .dsr-photo-btn:active{transform:scale(0.95);}
+
+/* Upcoming Card Approvals — register-style table (Employee / Balance /
+   First Card / Last Card / Approve Card / Status), one row per employee,
+   with a working Approve Card button per row (was missing under each
+   employee row before). */
+.loy-appr-name{font-weight:700;color:var(--purple-dark);}
+.loy-appr-link{background:none;border:none;padding:0;color:var(--purple-mid);font-weight:700;font-size:12px;text-decoration:underline;cursor:pointer;white-space:nowrap;}
+.loy-appr-link:active{opacity:0.7;}
 
 /* Global safety net: iOS Safari (and some Android browsers) auto-zoom
    the whole page when a focused input/select/textarea has font-size
@@ -1139,19 +1269,31 @@ html, body { overflow-x: hidden; max-width: 100vw; }
         <div class="home-header-sub" id="empModulePickerMeta"></div>
       </div>
       <div class="quick-actions-section">
-        <div class="quick-actions-title">⚡ Choose a Section</div>
+        <div class="quick-actions-title">📊 Dashboard</div>
         <div class="quick-actions-grid">
-          <div class="quick-action-btn" id="empQALeaveModule" onclick="showEmpPage('overview')"><span class="quick-action-icon">📋</span><div class="quick-action-label">Leave</div><div class="quick-action-sub">Apply, view &amp; track</div></div>
+          <div class="quick-action-btn" id="empQADashboard" onclick="showEmpPage('dashboard-hub')" style="background:linear-gradient(135deg,var(--purple-bg),var(--gold-bg,#fff8e1));border:1.5px solid var(--gold);"><span class="quick-action-icon">📊</span><div class="quick-action-label">Dashboard</div><div class="quick-action-sub">My data at a glance</div></div>
+          <div class="quick-action-btn" id="empQALeaveModule" onclick="showEmpPage('overview')"><span class="quick-action-icon">🏖️</span><div class="quick-action-label">Leave</div><div class="quick-action-sub">Apply, view &amp; track</div></div>
           <div class="quick-action-btn" id="empQALoyaltyModule" onclick="showEmpPage('loyalty')"><span class="quick-action-icon">💳</span><div class="quick-action-label">Loyalty Card</div><div class="quick-action-sub">Search &amp; my incentive</div></div>
+          <div class="quick-action-btn" id="empQAGoldenAuraModule" onclick="showEmpPage('golden-aura')"><span class="quick-action-icon">🥇</span><div class="quick-action-label">Golden Plan</div><div class="quick-action-sub">Enroll &amp; my schemes</div></div>
           <div class="quick-action-btn" id="empQAKpiModule" onclick="showEmpPage('kpi')"><span class="quick-action-icon">📊</span><div class="quick-action-label">KPI</div><div class="quick-action-sub">Score, target &amp; trend</div></div>
           <div class="quick-action-btn" id="empQADsrModule" onclick="showEmpPage('dsr')"><span class="quick-action-icon">🧾</span><div class="quick-action-label">DSR</div><div class="quick-action-sub">Entries, status &amp; missing</div></div>
-          <div class="quick-action-btn" id="empQALeadsModule" onclick="showEmpPage('leads')"><span class="quick-action-icon">📞</span><div class="quick-action-label">Leads</div><div class="quick-action-sub">Today's calling leads</div></div>
-          <div class="quick-action-btn" id="empQAGoldenAuraModule" onclick="showEmpPage('golden-aura')"><span class="quick-action-icon">🌟</span><div class="quick-action-label">Golden Aura</div><div class="quick-action-sub">Enroll &amp; my schemes</div></div>
-          <div class="quick-action-btn" id="empQAStockChecklist" onclick="showEmpPage('stock')"><span class="quick-action-icon">📋</span><div class="quick-action-label">Stock Check List</div><div class="quick-action-sub">Entry form</div></div>
-          <div class="quick-action-btn" onclick="showEmpPage('profile')"><span class="quick-action-icon">🪪</span><div class="quick-action-label">Emp Details</div><div class="quick-action-sub">My profile</div></div>
-          <div class="quick-action-btn" onclick="openEmpMoreModal()"><span class="quick-action-icon">☰</span><div class="quick-action-label">More</div><div class="quick-action-sub">Theme, events, password</div></div>
+          <div class="quick-action-btn" id="empQALeadsModule" onclick="showEmpPage('leads')"><span class="quick-action-icon">👥</span><div class="quick-action-label">Leads</div><div class="quick-action-sub">Today's calling leads</div></div>
+          <div class="quick-action-btn" id="empQAStockChecklist" onclick="showEmpPage('stock')"><span class="quick-action-icon">📝</span><div class="quick-action-label">Checklist</div><div class="quick-action-sub">Entry form</div></div>
+          <div class="quick-action-btn" onclick="showEmpPage('profile')"><span class="quick-action-icon">👤</span><div class="quick-action-label">Emp Details</div><div class="quick-action-sub">My profile</div></div>
+          <div class="quick-action-btn" onclick="openEmpMoreModal()"><span class="quick-action-icon">☰</span><div class="quick-action-label">More</div><div class="quick-action-sub">Events, theme, password</div></div>
         </div>
       </div>
+    </div>
+
+    <!-- NEW EMPLOYEE DASHBOARD — own data only. Backend (empDashboardAPI)
+         filters by this employee's own identity server-side, not just
+         hidden in the UI — the same request can never return anyone
+         else's numbers no matter what. -->
+    <div class="page-section" id="emp-dashboard-hub">
+      <div class="section-hdr"><span class="section-title2">📊 My Dashboard</span>
+        <button class="btn-sm btn-view" onclick="loadEmpDashboardHub()">🔄 Refresh</button>
+      </div>
+      <div id="empDashHubBody"><div class="loading"><span class="spinner"></span>Loading dashboard...</div></div>
     </div>
 
     <!-- HOME / OVERVIEW (Leave section landing) -->
@@ -1197,7 +1339,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
         <div class="card-title">📢 Notices &amp; Rules</div>
         <div class="notice-render" id="noticeRenderBox">Loading notices...</div>
         <label style="display:flex;align-items:flex-start;gap:9px;margin-top:14px;padding:12px 14px;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--r2);cursor:pointer;">
-          <input type="checkbox" id="ackNotices" onchange="onAckChange()" style="width:18px;height:18px;flex-shrink:0;margin-top:1px;accent-color:var(--purple);cursor:pointer;">
+          <input type="checkbox" id="ackNotices" onchange="onAckChange()" style="width:19px;height:19px;flex-shrink:0;margin-top:1px;accent-color:var(--purple);cursor:pointer;">
           <span style="font-size:12px;color:var(--text2);font-weight:600;line-height:1.5;">I have read and understood the notices above *</span>
         </label>
       </div>
@@ -1303,7 +1445,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
           </div>
           <div class="form-group" style="flex:1;">
             <label>Month</label>
-            <select id="evtEmpMonth" onchange="renderEventsBrowser('emp')">
+            <select id="evtEmpMonth" class="uniform-select" onchange="renderEventsBrowser('emp')">
               <option value="-1">All Months</option>
               <option value="0">January</option><option value="1">February</option><option value="2">March</option>
               <option value="3">April</option><option value="4">May</option><option value="5">June</option>
@@ -1334,7 +1476,6 @@ html, body { overflow-x: hidden; max-width: 100vw; }
         <div class="quick-action-btn" id="empQALoySearch" onclick="showEmpPage('loyalty-search')"><span class="quick-action-icon">🔍</span><div class="quick-action-label">Search</div><div class="quick-action-sub">Find any customer</div></div>
         <div class="quick-action-btn" id="empQALoyStats" onclick="showEmpPage('loyalty-stats')"><span class="quick-action-icon">📊</span><div class="quick-action-label">My Incentive</div><div class="quick-action-sub">Cards, rank &amp; earnings</div></div>
         <div class="quick-action-btn" id="empQALoyMyCards" onclick="showEmpPage('loyalty-mycards')"><span class="quick-action-icon">🪪</span><div class="quick-action-label">My Cards</div><div class="quick-action-sub">Cards I've issued</div></div>
-        <div class="quick-action-btn" id="empQALoyDash" onclick="showEmpPage('loyalty-dash')"><span class="quick-action-icon">📈</span><div class="quick-action-label">Dashboard</div><div class="quick-action-sub">Full overview + PDF</div></div>
         <div class="quick-action-btn" id="empQALoyLeaderboard" onclick="showEmpPage('loyalty-leaderboard')"><span class="quick-action-icon">🏆</span><div class="quick-action-label">Leaderboard</div><div class="quick-action-sub">Top card sellers</div></div>
       </div>
     </div>
@@ -1421,18 +1562,21 @@ html, body { overflow-x: hidden; max-width: 100vw; }
       <div id="loyEmpSearchResults" style="margin-top:10px;"></div>
     </div>
 
-    <!-- LOYALTY: My Incentive (employee) -->
+    <!-- LOYALTY: My Incentive (employee) — now also carries the Monthly
+         Trend + Mail button that used to live on the separate Dashboard
+         page, merged in below the date-range card list. -->
     <div class="page-section" id="emp-loyalty-stats">
       <div class="section-hdr"><span class="section-title2">📊 My Incentive</span>
       </div>
       <div class="card" style="padding:12px 14px;">
         <div style="display:flex;gap:10px;">
-          <div style="flex:1;"><label>From Date</label><input type="date" lang="en-GB" id="loyEmpFromDate"></div>
-          <div style="flex:1;"><label>To Date</label><input type="date" lang="en-GB" id="loyEmpToDate"></div>
+          <div style="flex:1;"><label>From Date</label><input type="date" lang="en-GB" id="loyEmpFromDate" class="uniform-input"></div>
+          <div style="flex:1;"><label>To Date</label><input type="date" lang="en-GB" id="loyEmpToDate" class="uniform-input"></div>
         </div>
         <button class="btn-modal-confirm" style="width:100%;margin-top:10px;background:var(--purple);" onclick="loadLoyaltyMyStats()">🔄 Load My Incentive</button>
       </div>
       <div id="loyEmpStatsContent"><div class="loading"><span class="spinner"></span>Loading...</div></div>
+      <div id="loyEmpStatsTrend"></div>
     </div>
 
     <!-- LOYALTY: My Cards (employee) — item B: card list with card no,
@@ -1443,12 +1587,6 @@ html, body { overflow-x: hidden; max-width: 100vw; }
       <div id="loyMyCardsContent"></div>
     </div>
 
-    <!-- LOYALTY: Dashboard (employee) -->
-    <div class="page-section" id="emp-loyalty-dash">
-      <div class="section-hdr"><span class="section-title2">📈 My Dashboard</span>
-      </div>
-      <div id="loyEmpDashContent"><div class="loading"><span class="spinner"></span>Loading...</div></div>
-    </div>
 
     <!-- PROFILE PAGE -->
     <!-- BLOCKED DATES (employee — read-only, this month only) -->
@@ -1760,8 +1898,11 @@ html, body { overflow-x: hidden; max-width: 100vw; }
 
   <div class="page-content">
 
-    <!-- DASHBOARD -->
-    <!-- MODULE PICKER (the true landing page right after login) -->
+    <!-- SECTION PAGE — pure navigation, one card per module (including
+         the Dashboard itself, which is its own separate page — see
+         admin-dashboard-hub below). Nothing auto-loads here; every card
+         is a direct link, and the Dashboard's own data only loads when
+         someone actually opens it. -->
     <div class="page-section active" id="admin-modulepicker">
       <div class="home-header">
         <div class="home-header-title">VSR GOLD</div>
@@ -1769,19 +1910,34 @@ html, body { overflow-x: hidden; max-width: 100vw; }
         <div class="home-header-sub" id="adminModulePickerMeta"></div>
       </div>
       <div class="quick-actions-section">
-        <div class="quick-actions-title">⚡ Choose a Section</div>
+        <div class="quick-actions-title">⚡ All Sections</div>
         <div class="quick-actions-grid">
-          <div class="quick-action-btn" onclick="showAdminPage('dashboard')"><span class="quick-action-icon">📋</span><div class="quick-action-label">Leave</div><div class="quick-action-sub">Approvals &amp; reports</div></div>
+          <div class="quick-action-btn" id="adminQADashboard" onclick="showAdminPage('dashboard-hub')" style="background:linear-gradient(135deg,var(--purple-bg),var(--gold-bg,#fff8e1));border:1.5px solid var(--gold);"><span class="quick-action-icon">📊</span><div class="quick-action-label">Dashboard</div><div class="quick-action-sub">All sections at a glance</div></div>
+          <div class="quick-action-btn" onclick="showAdminPage('dashboard')"><span class="quick-action-icon">🏖️</span><div class="quick-action-label">Leave</div><div class="quick-action-sub">Approvals &amp; reports</div></div>
           <div class="quick-action-btn" id="adminQALoyalty" onclick="showAdminPage('loyalty')"><span class="quick-action-icon">💳</span><div class="quick-action-label">Loyalty Card</div><div class="quick-action-sub">Search, dashboard &amp; reports</div></div>
+          <div class="quick-action-btn" id="adminQAGoldenAura" onclick="showAdminPage('golden-aura')"><span class="quick-action-icon">🥇</span><div class="quick-action-label">Golden Plan</div><div class="quick-action-sub">All schemes &amp; enrollments</div></div>
           <div class="quick-action-btn" id="adminQAKpi" onclick="showAdminPage('kpi')"><span class="quick-action-icon">📊</span><div class="quick-action-label">KPI</div><div class="quick-action-sub">Target, score &amp; comparison</div></div>
           <div class="quick-action-btn" id="adminQADsr" onclick="showAdminPage('dsr')"><span class="quick-action-icon">🧾</span><div class="quick-action-label">DSR</div><div class="quick-action-sub">Entries, status &amp; missing</div></div>
-          <div class="quick-action-btn" id="adminQALeads" onclick="showAdminPage('leads')"><span class="quick-action-icon">📞</span><div class="quick-action-label">Leads</div><div class="quick-action-sub">Assignment, overdue &amp; quotas</div></div>
-          <div class="quick-action-btn" id="adminQAGoldenAura" onclick="showAdminPage('golden-aura')"><span class="quick-action-icon">🌟</span><div class="quick-action-label">Golden Aura</div><div class="quick-action-sub">All schemes &amp; enrollments</div></div>
-          <div class="quick-action-btn" id="adminQAStockChecklist" onclick="showAdminPage('stock')"><span class="quick-action-icon">📋</span><div class="quick-action-label">Stock Check List</div><div class="quick-action-sub">All options</div></div>
-          <div class="quick-action-btn" onclick="showAdminPage('profile')"><span class="quick-action-icon">🪪</span><div class="quick-action-label">Emp Details</div><div class="quick-action-sub">My profile</div></div>
-          <div class="quick-action-btn" onclick="openAdminMoreModal()"><span class="quick-action-icon">☰</span><div class="quick-action-label">More</div><div class="quick-action-sub">Theme, events, password</div></div>
+          <div class="quick-action-btn" id="adminQALeads" onclick="showAdminPage('leads')"><span class="quick-action-icon">👥</span><div class="quick-action-label">Leads</div><div class="quick-action-sub">Assignment, overdue &amp; quotas</div></div>
+          <div class="quick-action-btn" id="adminQAStockChecklist" onclick="showAdminPage('stock')"><span class="quick-action-icon">📝</span><div class="quick-action-label">Checklist</div><div class="quick-action-sub">All options</div></div>
+          <div class="quick-action-btn" onclick="showAdminPage('profile')"><span class="quick-action-icon">👤</span><div class="quick-action-label">Employees</div><div class="quick-action-sub">My profile</div></div>
+          <div class="quick-action-btn" onclick="openAdminMoreModal()"><span class="quick-action-icon">☰</span><div class="quick-action-label">More</div><div class="quick-action-sub">Settings, notices, theme, password</div></div>
         </div>
       </div>
+    </div>
+
+    <!-- NEW ADMIN DASHBOARD (built from scratch — the old one that hung
+         on "Loading dashboard..." for ~2 days is completely removed,
+         not fixed. This ONLY loads when actually opened — never
+         auto-triggered from the Section Page — and every box below is
+         independently fetched server-side inside ONE call, so a single
+         failing section shows its own "Tap to open" fallback instead of
+         ever leaving the whole page stuck spinning.) -->
+    <div class="page-section" id="admin-dashboard-hub">
+      <div class="section-hdr"><span class="section-title2">📊 Dashboard</span>
+        <button class="btn-sm btn-view" onclick="loadAdminDashboardHub()">🔄 Refresh</button>
+      </div>
+      <div id="adminDashHubBody"><div class="loading"><span class="spinner"></span>Loading dashboard...</div></div>
     </div>
 
     <!-- DASHBOARD (Leave section landing) -->
@@ -1799,8 +1955,9 @@ html, body { overflow-x: hidden; max-width: 100vw; }
           <div class="quick-action-btn" id="adminQABalance" onclick="showAdminPage('balance')"><span class="quick-action-icon">💰</span><div class="quick-action-label">Balance</div><div class="quick-action-sub">Leave balances</div></div>
           <div class="quick-action-btn" id="adminQAEmpwise" onclick="showAdminPage('empwise')"><span class="quick-action-icon">👤</span><div class="quick-action-label">Employee Wise</div><div class="quick-action-sub">Full profile / all leaves</div></div>
           <div class="quick-action-btn" id="adminQAEvents" onclick="showAdminPage('events')"><span class="quick-action-icon">📆</span><div class="quick-action-label">Events</div><div class="quick-action-sub">Birthdays &amp; holidays</div></div>
+          <div class="quick-action-btn" id="adminQADirect" onclick="showAdminPage('direct')"><span class="quick-action-icon">🎯</span><div class="quick-action-label">Direct Action</div><div class="quick-action-sub">Approve/Absent/Reject</div></div>
           <div class="quick-action-btn" id="adminQABlocked" onclick="showAdminPage('blocked')"><span class="quick-action-icon">🚫</span><div class="quick-action-label">Blocked Dates</div><div class="quick-action-sub">Dates &amp; weekdays</div></div>
-          <div class="quick-action-btn" onclick="openAdminMoreModal()"><span class="quick-action-icon">☰</span><div class="quick-action-label">More</div><div class="quick-action-sub">Everything else</div></div>
+          <div class="quick-action-btn" onclick="openAdminMoreModal()"><span class="quick-action-icon">☰</span><div class="quick-action-label">More</div><div class="quick-action-sub">Notices, Settings &amp; more</div></div>
         </div>
       </div>
       <div class="card" id="adminTodayCard"><div class="loading"><span class="spinner"></span>Loading...</div></div>
@@ -1859,7 +2016,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
           </div>
           <div class="form-group" style="flex:1;">
             <label>Month</label>
-            <select id="evtAdminMonth" onchange="renderEventsBrowser('admin')">
+            <select id="evtAdminMonth" class="uniform-select" onchange="renderEventsBrowser('admin')">
               <option value="-1">All Months</option>
               <option value="0">January</option><option value="1">February</option><option value="2">March</option>
               <option value="3">April</option><option value="4">May</option><option value="5">June</option>
@@ -1880,7 +2037,6 @@ html, body { overflow-x: hidden; max-width: 100vw; }
         <div class="quick-action-btn" id="adminQALoySearch" onclick="showAdminPage('loyalty-search')"><span class="quick-action-icon">🔍</span><div class="quick-action-label">Search</div><div class="quick-action-sub">Find any customer</div></div>
         <div class="quick-action-btn" id="adminQALoyStats" onclick="showAdminPage('loyalty-stats')"><span class="quick-action-icon">📊</span><div class="quick-action-label">All Employees</div><div class="quick-action-sub">Tap a row for full timeline</div></div>
         <div class="quick-action-btn" id="adminQALoyMyCards" onclick="showAdminPage('loyalty-mycards')"><span class="quick-action-icon">🗂️</span><div class="quick-action-label">All Cards</div><div class="quick-action-sub">Browse / search / filter</div></div>
-        <div class="quick-action-btn" id="adminQALoyDash" onclick="showAdminPage('loyalty-dash')"><span class="quick-action-icon">📈</span><div class="quick-action-label">Dashboard</div><div class="quick-action-sub">Store-wide overview</div></div>
         <div class="quick-action-btn" id="adminQALoyUpcoming" onclick="showAdminPage('loyalty-upcoming')"><span class="quick-action-icon">🔔</span><div class="quick-action-label">Upcoming Approvals</div><div class="quick-action-sub">Ready-to-pay sets</div></div>
         <div class="quick-action-btn" id="adminQALoyIncenthist" onclick="showAdminPage('loyalty-incenthist')"><span class="quick-action-icon">💰</span><div class="quick-action-label">Incentive History</div><div class="quick-action-sub">Every payment made</div></div>
         <div class="quick-action-btn" onclick="showAdminPage('loyalty-issues')"><span class="quick-action-icon">🚨</span><div class="quick-action-label">Card Issues</div><div class="quick-action-sub">Duplicate / missing numbers</div></div>
@@ -1947,19 +2103,15 @@ html, body { overflow-x: hidden; max-width: 100vw; }
       <div id="loyAdminSearchResults" style="margin-top:10px;"></div>
     </div>
 
-    <!-- LOYALTY: All Employees (admin) -->
+    <!-- LOYALTY: All Employees (admin) — now also carries the store-wide
+         overview tiles that used to live on the separate Dashboard page,
+         merged in above the per-employee list. -->
     <div class="page-section" id="admin-loyalty-stats">
       <div class="section-hdr"><span class="section-title2">📊 All Employees</span>
       </div>
       <button class="btn-sm btn-view" style="margin-bottom:10px;" onclick="loadLoyaltyAdminStats()">🔄 Refresh</button>
+      <div id="loyAdminStatsOverview"></div>
       <div id="loyAdminStatsContent"><div class="loading"><span class="spinner"></span>Loading...</div></div>
-    </div>
-
-    <!-- LOYALTY: Dashboard (admin) -->
-    <div class="page-section" id="admin-loyalty-dash">
-      <div class="section-hdr"><span class="section-title2">📈 Store Dashboard</span>
-      </div>
-      <div id="loyAdminDashContent"><div class="loading"><span class="spinner"></span>Loading...</div></div>
     </div>
 
     <!-- LOYALTY: Upcoming Approvals (admin) -->
@@ -2007,7 +2159,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
           <div class="card-title">👤 Employee</div>
           <div class="form-group">
             <label>Select Employee *</label>
-            <select id="directEmpSelect" onchange="onDirectEmpChange()">
+            <select id="directEmpSelect" class="uniform-select" onchange="onDirectEmpChange()">
               <option value="">-- Select Employee --</option>
             </select>
           </div>
@@ -2016,27 +2168,28 @@ html, body { overflow-x: hidden; max-width: 100vw; }
         <div class="card">
           <div class="card-title">📅 Dates</div>
           <div class="form-row">
-            <div class="form-group"><label>Start Date *</label><input type="date" lang="en-GB" id="directStartDate"></div>
-            <div class="form-group"><label>End Date *</label><input type="date" lang="en-GB" id="directEndDate"></div>
+            <div class="form-group"><label>Start Date *</label><input type="date" lang="en-GB" id="directStartDate" onchange="refreshDirectConflicts()"></div>
+            <div class="form-group"><label>End Date *</label><input type="date" lang="en-GB" id="directEndDate" onchange="refreshDirectConflicts()"></div>
           </div>
+          <div id="directConflicts"></div>
           <div class="form-row">
             <div class="form-group">
               <label>Leave Type</label>
-              <select id="directLeaveType" onchange="onDirectLeaveTypeChange()">
+              <select id="directLeaveType" class="uniform-select" onchange="onDirectLeaveTypeChange()">
                 <option>Casual Leave</option><option>Sick Leave</option><option>Emergency Leave</option>
                 <option>Special Permission Leave</option>
               </select>
             </div>
             <div class="form-group">
               <label>Leave Mode</label>
-              <select id="directLeaveMode" onchange="onDirectModeChange()">
+              <select id="directLeaveMode" class="uniform-select" onchange="onDirectModeChange()">
                 <option>Full Day</option><option>Half Day</option>
               </select>
             </div>
           </div>
           <div class="form-group" id="directHalfDayWrap" style="display:none;">
             <label>Half Day Session</label>
-            <select id="directHalfDay"><option value="First Half">First Half</option><option value="Second Half">Second Half</option></select>
+            <select id="directHalfDay" class="uniform-select"><option value="First Half">First Half</option><option value="Second Half">Second Half</option></select>
           </div>
           <div class="form-group" id="directAuthorityRow" style="display:none;">
             <label style="display:flex;align-items:center;gap:9px;cursor:pointer;text-transform:none;letter-spacing:normal;font-size:13px;color:var(--text);font-weight:700;">
@@ -2097,7 +2250,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
       <div class="card">
         <div class="form-group">
           <label>Select Employee</label>
-          <select id="empWiseSelect" onchange="renderEmployeeWiseProfile()">
+          <select id="empWiseSelect" class="uniform-select" onchange="renderEmployeeWiseProfile()">
             <option value="__ALL__">-- All Employees --</option>
           </select>
         </div>
@@ -2115,11 +2268,11 @@ html, body { overflow-x: hidden; max-width: 100vw; }
         <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;">
           <div class="form-group" style="flex:1;min-width:130px;margin:0;">
             <label style="font-size:10px;">From Date</label>
-            <input type="date" lang="en-GB" id="allLeavesDateFrom" onchange="renderEmployeeWiseProfile()">
+            <input type="date" lang="en-GB" id="allLeavesDateFrom" class="uniform-input" onchange="renderEmployeeWiseProfile()">
           </div>
           <div class="form-group" style="flex:1;min-width:130px;margin:0;">
             <label style="font-size:10px;">To Date</label>
-            <input type="date" lang="en-GB" id="allLeavesDateTo" onchange="renderEmployeeWiseProfile()">
+            <input type="date" lang="en-GB" id="allLeavesDateTo" class="uniform-input" onchange="renderEmployeeWiseProfile()">
           </div>
           <button class="btn-sm btn-view" style="height:38px;" onclick="clearAllLeavesFilters()">✕ Clear</button>
         </div>
@@ -2238,7 +2391,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
           <div class="card">
             <div class="card-title">👤 Select Employee</div>
             <p style="font-size:11.5px;color:var(--text3);margin-bottom:10px;">All access sections are always shown below. Pick an employee here to tick the boxes that already apply to them — everything else stays unticked. Tick/untick whatever you need, then save.</p>
-            <select id="settingsEmpSelect" onchange="onSettingsEmpSelected()"><option value="">-- Loading employees... --</option></select>
+            <select id="settingsEmpSelect" class="uniform-select" onchange="onSettingsEmpSelected()"><option value="">-- Loading employees... --</option></select>
           </div>
           <div id="settingsEmpPermBody"><div class="loading"><span class="spinner"></span>Loading...</div></div>
         </div>
@@ -2248,7 +2401,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
           <div class="card">
             <div class="card-title">🔑 Select Admin</div>
             <p style="font-size:11.5px;color:var(--text3);margin-bottom:10px;">All access sections are always shown below. Pick a non-MIS/Director admin here to tick the boxes that already apply to them — everything else stays unticked (Director shown separately as always-full-access; Director/EA/Manager/Store Manager/Asst Manager etc. all appear here individually — access is set per PERSON, not per job title).</p>
-            <select id="settingsAdminSelect" onchange="onSettingsAdminSelected()"><option value="">-- Loading admins... --</option></select>
+            <select id="settingsAdminSelect" class="uniform-select" onchange="onSettingsAdminSelected()"><option value="">-- Loading admins... --</option></select>
           </div>
           <div id="settingsAdminPermBody"><div class="loading"><span class="spinner"></span>Loading...</div></div>
         </div>
@@ -2339,6 +2492,11 @@ html, body { overflow-x: hidden; max-width: 100vw; }
       <div class="section-hdr"><span class="section-title2">📝 DSR Entries — All Employees</span></div>
       <div class="card">
         <div class="form-row"><label>Date</label><input type="date" lang="en-GB" id="dsrTodayDate-admin" onchange="loadDsrTodayForDate('admin')"></div>
+        <div class="form-row"><label>Employee</label>
+          <select id="dsrTodayEmpFilter-admin" class="uniform-select" onchange="renderDsrTodayFiltered('admin')">
+            <option value="">-- All Employees --</option>
+          </select>
+        </div>
       </div>
       <button class="export-icon-btn" id="exportBtn-dsrTodayBox-admin" style="display:none;" onclick="openBoxExportModal('dsrTodayBox-admin','DSR Entries')" title="Export">📥</button>
       <div class="card"><div id="dsrTodayBox-admin"><div class="loading"><span class="spinner"></span>Loading...</div></div></div>
@@ -2549,7 +2707,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
       <div class="quick-actions-grid">
         <div class="quick-action-btn" onclick="showAdminPage('leads-overview')"><span class="quick-action-icon">📋</span><div class="quick-action-label">Today's Assignment</div><div class="quick-action-sub">Employee names — tap for their leads</div></div>
         <div class="quick-action-btn" onclick="showAdminPage('leads-submitted')"><span class="quick-action-icon">✅</span><div class="quick-action-label">Submitted Today</div><div class="quick-action-sub">All employees — calls done</div></div>
-        <div class="quick-action-btn" onclick="showAdminPage('leads-report')"><span class="quick-action-icon">📊</span><div class="quick-action-label">Report</div><div class="quick-action-sub">%, status break-up — employee wise</div></div>
+        <div class="quick-action-btn" id="adminQALeadsReport" onclick="showAdminPage('leads-report')"><span class="quick-action-icon">📊</span><div class="quick-action-label">Report</div><div class="quick-action-sub">%, status break-up — employee wise</div></div>
         <div class="quick-action-btn" onclick="showAdminPage('leads-overdue')"><span class="quick-action-icon">⏰</span><div class="quick-action-label">Overdue / Avoid</div><div class="quick-action-sub">Past-date, not submitted</div></div>
         <div class="quick-action-btn" onclick="showAdminPage('leads-quota')"><span class="quick-action-icon">🎯</span><div class="quick-action-label">Daily Quota</div><div class="quick-action-sub">Set leads/day per employee</div></div>
       </div>
@@ -2599,10 +2757,10 @@ html, body { overflow-x: hidden; max-width: 100vw; }
       <div class="kd-note" style="margin-bottom:10px;">These leads were assigned on a past date and never called. Only Admin can Avoid them — this sends the lead back to Clean Leads for reassignment.</div>
       <div class="card" style="padding:12px 14px;">
         <label>Employee (optional)</label>
-        <select id="overdueEmpFilter" onchange="renderOverdueLeadsTable()"><option value="">-- All Employees --</option></select>
+        <select id="overdueEmpFilter" class="uniform-select" onchange="renderOverdueLeadsTable()"><option value="">-- All Employees --</option></select>
         <div style="display:flex;gap:10px;margin-top:10px;">
-          <div style="flex:1;"><label>From Date</label><input type="date" lang="en-GB" id="overdueFromDate" onchange="renderOverdueLeadsTable()"></div>
-          <div style="flex:1;"><label>To Date</label><input type="date" lang="en-GB" id="overdueToDate" onchange="renderOverdueLeadsTable()"></div>
+          <div style="flex:1;"><label>From Date</label><input type="date" lang="en-GB" id="overdueFromDate" class="uniform-input" onchange="renderOverdueLeadsTable()"></div>
+          <div style="flex:1;"><label>To Date</label><input type="date" lang="en-GB" id="overdueToDate" class="uniform-input" onchange="renderOverdueLeadsTable()"></div>
         </div>
         <button class="btn-modal-confirm" style="width:100%;margin-top:10px;background:var(--purple);" onclick="loadAdminOverdueLeads()">🔄 Refresh</button>
       </div>
@@ -2617,7 +2775,6 @@ html, body { overflow-x: hidden; max-width: 100vw; }
     <div class="page-section" id="admin-more">
       <div class="section-hdr"><span class="section-title2">☰ More</span></div>
       <div class="quick-actions-grid">
-        <div class="quick-action-btn" id="adminQADirect" onclick="showAdminPage('direct')"><span class="quick-action-icon">🎯</span><div class="quick-action-label">Direct Action</div><div class="quick-action-sub">Approve/Absent/Reject</div></div>
         <div class="quick-action-btn" id="adminQANotices" onclick="showAdminPage('notices')"><span class="quick-action-icon">📢</span><div class="quick-action-label">Notices</div><div class="quick-action-sub">Edit rules</div></div>
         <div class="quick-action-btn" id="adminQASettings" onclick="showAdminPage('settings')"><span class="quick-action-icon">⚙️</span><div class="quick-action-label">Settings</div><div class="quick-action-sub">Lock/unlock features</div></div>
         <div class="quick-action-btn" onclick="showAdminPage('profile')"><span class="quick-action-icon">🪪</span><div class="quick-action-label">Profile</div><div class="quick-action-sub">Your details</div></div>
@@ -2677,9 +2834,10 @@ html, body { overflow-x: hidden; max-width: 100vw; }
       ⚠️ Modifying will reset this leave to <b>Pending</b> and send it for fresh MIS approval. A new approval mail will be sent once approved again.
     </div>
     <div class="form-2col">
-      <div class="form-row"><label>New Start Date</label><input type="date" lang="en-GB" id="modifyStart"></div>
-      <div class="form-row"><label>New End Date</label><input type="date" lang="en-GB" id="modifyEnd"></div>
+      <div class="form-row"><label>New Start Date</label><input type="date" lang="en-GB" id="modifyStart" onchange="refreshModifyConflicts()"></div>
+      <div class="form-row"><label>New End Date</label><input type="date" lang="en-GB" id="modifyEnd" onchange="refreshModifyConflicts()"></div>
     </div>
+    <div id="modifyConflicts"></div>
     <div class="form-row">
       <label>Leave Mode</label>
       <select id="modifyMode" onchange="onModifyModeChange()">
@@ -2711,9 +2869,10 @@ html, body { overflow-x: hidden; max-width: 100vw; }
       ℹ️ Changing only the dates/mode sends no email. Changing the status below will send the matching Approved/Rejected/Absent email automatically.
     </div>
     <div class="form-2col">
-      <div class="form-row"><label>New Start Date</label><input type="date" lang="en-GB" id="adminModifyStart"></div>
-      <div class="form-row"><label>New End Date</label><input type="date" lang="en-GB" id="adminModifyEnd"></div>
+      <div class="form-row"><label>New Start Date</label><input type="date" lang="en-GB" id="adminModifyStart" onchange="refreshAdminModifyConflicts()"></div>
+      <div class="form-row"><label>New End Date</label><input type="date" lang="en-GB" id="adminModifyEnd" onchange="refreshAdminModifyConflicts()"></div>
     </div>
+    <div id="adminModifyConflicts"></div>
     <div class="form-row">
       <label>Leave Mode</label>
       <select id="adminModifyMode" onchange="onAdminModifyModeChange()">
@@ -2831,8 +2990,8 @@ html, body { overflow-x: hidden; max-width: 100vw; }
     <div class="modal-title" id="loyEmpDetailTitle">👤 Employee Detail</div>
     <div class="card" style="padding:10px 14px;margin:8px 0;">
       <div style="display:flex;gap:10px;">
-        <div style="flex:1;"><label style="font-size:11px;">From Date</label><input type="date" lang="en-GB" id="loyEmpDetailFromDate" style="width:100%;"></div>
-        <div style="flex:1;"><label style="font-size:11px;">To Date</label><input type="date" lang="en-GB" id="loyEmpDetailToDate" style="width:100%;"></div>
+        <div style="flex:1;"><label style="font-size:11px;">From Date</label><input type="date" lang="en-GB" id="loyEmpDetailFromDate" class="uniform-input"></div>
+        <div style="flex:1;"><label style="font-size:11px;">To Date</label><input type="date" lang="en-GB" id="loyEmpDetailToDate" class="uniform-input"></div>
       </div>
       <button class="btn-modal-confirm" style="width:100%;margin-top:8px;background:var(--purple);" onclick="loadLoyEmpDetail()">🔄 Load</button>
     </div>
@@ -2936,7 +3095,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
 // ══════════════════════════════════════
 // CONFIG
 // ══════════════════════════════════════
-var WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz42vO3jRqFIPVvrAqgdSM8rJEWRpLc4GZ7LW15O3xl0z6W5PJ1H0tr6-gJZRikt7hbew/exec";
+var WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz6GG8qnpNeI7eDgJHAzBnP5pQMsQpFV_yqDJqbwG_cgb7rICX_exEk-SXQKOekhB13ig/exec";
 const SESSION_KEY = 'vsrGoldPortalSession';
 const OFFLINE_QUEUE_KEY = 'vsrGoldOfflinePortalQueue';
 const CHECKLIST_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScJlwiKENuFw0Z08O4JPEPk51JCT9OVmijiBIwzQfvzVWFD9Q/viewform';
@@ -3280,15 +3439,11 @@ function openLeaveDetailModal(key, isAdmin) {
   if (l.leaveAddress) rows.push(['Leave Address', l.leaveAddress]);
   if (l.reason) rows.push([l.status === 'Rejected' ? 'Rejection Reason' : 'Note', l.reason]);
 
-  let html = '<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-top:8px;">';
-  rows.forEach(([label, val], idx) => {
-    const bg = idx % 2 === 0 ? '#fdfcff' : '#ffffff';
-    html += `<div style="background:${bg};padding:9px 12px;display:flex;gap:10px;border-bottom:1px solid var(--border);">
-      <div style="font-size:10.5px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;min-width:100px;flex-shrink:0;">${label}</div>
-      <div style="font-size:12.5px;color:var(--text);font-weight:600;word-break:break-word;">${val}</div>
-    </div>`;
+  let html = '<div class="kd-table-wrap" style="margin-top:8px;"><table class="kd-table">';
+  rows.forEach(([label, val]) => {
+    html += `<tr><td style="font-weight:700;color:var(--text3);text-transform:uppercase;font-size:10.5px;width:110px;">${label}</td><td style="font-weight:600;">${val}</td></tr>`;
   });
-  html += '</div>';
+  html += '</table></div>';
 
   document.getElementById('leaveDetailBody').innerHTML = html;
 
@@ -3313,41 +3468,57 @@ function openLeaveDetailModal(key, isAdmin) {
     }
   }
 
-  // ── item F (new, admin only): "who else is on leave" on these same
+  // ── item F (admin only): "who else is on leave" on these same
   // dates — Pending/MIS_Approved/Approved/Absent, excluding this leave
   // itself. Computed entirely from state.allLeaves (already loaded for
   // the admin's own Leaves tabs), so this needs no extra network call.
   const conflictBody = document.getElementById('leaveDetailConflicts');
   if (conflictBody) {
-    if (!isAdmin || !s2e_valid(l)) {
-      conflictBody.innerHTML = '';
-    } else {
-      const s = normalizeDateStr(l.startDate), e = normalizeDateStr(l.endDate || l.startDate);
-      const relevantStatuses = ['Pending', 'MIS_Approved', 'Approved', 'Absent'];
-      const others = (state.allLeaves || []).filter(o =>
-        o.leaveId !== l.leaveId && relevantStatuses.includes(o.status) &&
-        rangesOverlap(normalizeDateStr(o.startDate), normalizeDateStr(o.endDate || o.startDate), s, e)
-      );
-      if (others.length === 0) {
-        conflictBody.innerHTML = `<div class="card" style="margin-top:10px;padding:12px 14px;">
-          <div class="card-title" style="margin-bottom:6px;">👥 Others On Leave (Same Dates)</div>
-          <div style="font-size:12px;color:var(--text3);">Nobody else has a leave overlapping these dates. ✅</div>
-        </div>`;
-      } else {
-        const rowsHtml = others.map(o => {
-          const oRange = o.startDate === o.endDate ? fmtDMY(o.startDate) : fmtDMY(o.startDate) + ' → ' + fmtDMY(o.endDate);
-          return `<tr><td>${o.name}</td><td>${o.type}</td><td>${oRange}</td><td><span class="pill ${pillClass(o.status)}">${statusLabel(o.status)}</span></td></tr>`;
-        }).join('');
-        conflictBody.innerHTML = `<div class="card" style="margin-top:10px;padding:12px 14px;border:1.5px solid var(--orange,#c97a10);">
-          <div class="card-title" style="margin-bottom:6px;">👥 Others On Leave (Same Dates) — ${others.length}</div>
-          <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">Useful before deciding — check staffing overlap for these dates.</div>
-          <div class="kd-table-wrap"><table class="kd-table"><thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
-        </div>`;
-      }
-    }
+    conflictBody.innerHTML = (isAdmin && s2e_valid(l))
+      ? buildLeaveConflictHTML(l.leaveId, l.startDate, l.endDate || l.startDate)
+      : '';
   }
 
   openModal('leaveDetailModal');
+}
+
+// Shared by the View modal (above) and the Modify modal's live refresh
+// (refreshAdminModifyConflicts, below) — same "who else is on leave"
+// check either way, just called with different dates.
+function buildLeaveConflictHTML(excludeLeaveId, startDate, endDate) {
+  const s = normalizeDateStr(startDate), e = normalizeDateStr(endDate || startDate);
+  if (!s || !e) return '';
+  const relevantStatuses = ['Pending', 'MIS_Approved', 'Approved', 'Absent'];
+  const others = (state.allLeaves || []).filter(o =>
+    o.leaveId !== excludeLeaveId && relevantStatuses.includes(o.status) &&
+    rangesOverlap(normalizeDateStr(o.startDate), normalizeDateStr(o.endDate || o.startDate), s, e)
+  );
+  if (others.length === 0) {
+    return `<div class="card" style="margin-top:10px;padding:12px 14px;">
+      <div class="card-title" style="margin-bottom:6px;">👥 Others On Leave (Same Dates)</div>
+      <div style="font-size:12px;color:var(--text3);">Nobody else has a leave overlapping these dates. ✅</div>
+    </div>`;
+  }
+  const rowsHtml = others.map(o => {
+    const oRange = o.startDate === o.endDate ? fmtDMY(o.startDate) : fmtDMY(o.startDate) + ' → ' + fmtDMY(o.endDate);
+    return `<tr><td>${o.name}</td><td>${o.type}</td><td>${oRange}</td><td><span class="pill ${pillClass(o.status)}">${statusLabel(o.status)}</span></td></tr>`;
+  }).join('');
+  return `<div class="card" style="margin-top:10px;padding:12px 14px;border:1.5px solid var(--orange,#c97a10);">
+    <div class="card-title" style="margin-bottom:6px;">👥 Others On Leave (Same Dates) — ${others.length}</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">Useful before deciding — check staffing overlap for these dates.</div>
+    <div class="kd-table-wrap"><table class="kd-table"><thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
+  </div>`;
+}
+
+// #5-6: Modify Leave — same conflict info a new application would show,
+// live-refreshed as MIS changes the dates in the Modify form (not just
+// a static snapshot from when the modal opened).
+function refreshAdminModifyConflicts() {
+  const box = document.getElementById('adminModifyConflicts');
+  if (!box) return;
+  const s = document.getElementById('adminModifyStart').value;
+  const e = document.getElementById('adminModifyEnd').value;
+  box.innerHTML = buildLeaveConflictHTML(state.adminModifyLeaveId, s, e);
 }
 
 // Small helpers for the conflict check above.
@@ -3790,12 +3961,12 @@ const FOOTER_NAV_CONFIG = {
       { page:'dsr-status', icon:'📶', label:"Yesterday" },
       { page:'dsr-missing', icon:'🚫', label:'Missing' }
     ], more: 'openEmpMoreModal()' },
-    loyalty: { pages: ['loyalty','loyalty-dash','loyalty-newcard','loyalty-leaderboard','loyalty-search','loyalty-stats',
+    loyalty: { pages: ['loyalty','loyalty-newcard','loyalty-leaderboard','loyalty-search','loyalty-stats',
       'loyalty-upcoming','loyalty-incenthist','loyalty-kyc','loyalty-issues','loyalty-mycards'], items: [
       { page:'loyalty', icon:'🏠', label:'Home' },
       { page:'loyalty-newcard', icon:'➕', label:'New Card' },
       { page:'loyalty-search', icon:'🔍', label:'Search' },
-      { page:'loyalty-dash', icon:'📈', label:'Dashboard' }
+      { page:'loyalty-stats', icon:'📊', label:'Incentive' }
     ], more: 'openEmpMoreModal()' },
     goldenAura: { pages: ['golden-aura','golden-aura-new','golden-aura-list'], items: [
       { page:'golden-aura', icon:'🏠', label:'Home' },
@@ -3828,11 +3999,11 @@ const FOOTER_NAV_CONFIG = {
       { page:'dsr-status', icon:'📶', label:"Yesterday" },
       { page:'dsr-missing', icon:'🚫', label:'Missing' }
     ], more: 'openAdminMoreModal()' },
-    loyalty: { pages: ['loyalty','loyalty-dash','loyalty-newcard','loyalty-leaderboard','loyalty-search','loyalty-stats',
+    loyalty: { pages: ['loyalty','loyalty-newcard','loyalty-leaderboard','loyalty-search','loyalty-stats',
       'loyalty-upcoming','loyalty-incenthist','loyalty-kyc','loyalty-issues','loyalty-mycards'], items: [
       { page:'loyalty', icon:'🏠', label:'Home' },
       { page:'loyalty-search', icon:'🔍', label:'Search' },
-      { page:'loyalty-dash', icon:'📈', label:'Dashboard' },
+      { page:'loyalty-stats', icon:'📊', label:'Employees' },
       { page:'loyalty-leaderboard', icon:'🏆', label:'Leaders' }
     ], more: 'openAdminMoreModal()' },
     goldenAura: { pages: ['golden-aura','golden-aura-new','golden-aura-list'], items: [
@@ -3883,7 +4054,7 @@ const SECTION_LABEL_MAP = {
   dashboard: 'Leave', pending: 'Leave', allleaves: 'Leave', acalendar: 'Leave',
   balance: 'Leave', empwise: 'Leave', events: 'Leave', availability: 'Leave',
   direct: 'Leave', notices: 'Leave', blocked: 'Leave', settings: 'Leave',
-  loyalty: 'Loyalty Card', 'loyalty-dash': 'Loyalty Card', 'loyalty-newcard': 'Loyalty Card',
+  loyalty: 'Loyalty Card', 'loyalty-newcard': 'Loyalty Card',
   'loyalty-leaderboard': 'Loyalty Card', 'loyalty-search': 'Loyalty Card', 'loyalty-stats': 'Loyalty Card',
   'loyalty-upcoming': 'Loyalty Card',
   'loyalty-incenthist': 'Loyalty Card', 'loyalty-kyc': 'Loyalty Card', 'loyalty-issues': 'Loyalty Card',
@@ -3958,9 +4129,9 @@ function showEmpPage(page) {
   updateBackFabs('emp', page);
   renderFooterNav('emp', page);
   window.scrollTo(0, 0);
+  if(page==='dashboard-hub') loadEmpDashboardHub();
   if(page==='calendar') renderCalendar();
   if(page==='loyalty') { initLoyaltyPage('emp'); loadLoyaltyHighlights('emp'); }
-  if(page==='loyalty-dash') loadLoyaltyDashboard('emp');
   if(page==='loyalty-mycards') loadLoyaltyMyCards();
   if(page==='loyalty-leaderboard') loadLoyaltyLeaderboard('emp');
   if(page==='kpi') { loadEomBanner('emp'); loadKpiHighlights('emp'); }
@@ -4285,7 +4456,74 @@ function openModifyModal(leaveId, start, end, mode) {
   document.getElementById('modifyMode').value = isHalf ? 'Half Day' : 'Full Day';
   onModifyModeChange();
   document.getElementById('modifyReason').value = '';
+  refreshModifyConflicts();
   openModal('modifyModal');
+}
+
+// v-new (#5-6): same "who else is on leave these dates" info New Leave
+// Apply shows, now shown here too — uses the lightweight, employee-safe
+// getLeaveConflictsJSON endpoint (not the admin-only allLeavesAPI).
+async function refreshModifyConflicts() {
+  const box = document.getElementById('modifyConflicts');
+  if (!box) return;
+  const s = document.getElementById('modifyStart').value;
+  const e = document.getElementById('modifyEnd').value;
+  if (!s) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="loading" style="padding:8px 0;"><span class="spinner"></span>Checking...</div>';
+  try {
+    const res = await jsonpReliable({ page: 'getLeaveConflictsJSON', startDate: s, endDate: e || s, excludeLeaveId: state.modifyLeaveId || '' });
+    if (!res || !res.ok) { box.innerHTML = ''; return; }
+    const others = res.conflicts || [];
+    if (others.length === 0) {
+      box.innerHTML = `<div class="card" style="margin-top:10px;padding:12px 14px;">
+        <div class="card-title" style="margin-bottom:6px;">👥 Others On Leave (Same Dates)</div>
+        <div style="font-size:12px;color:var(--text3);">Nobody else has a leave overlapping these dates. ✅</div>
+      </div>`;
+      return;
+    }
+    const rowsHtml = others.map(o => {
+      const oRange = o.startDate === o.endDate ? fmtDMY(o.startDate) : fmtDMY(o.startDate) + ' → ' + fmtDMY(o.endDate);
+      return `<tr><td>${o.name}</td><td>${o.type}</td><td>${oRange}</td><td><span class="pill ${pillClass(o.status)}">${statusLabel(o.status)}</span></td></tr>`;
+    }).join('');
+    box.innerHTML = `<div class="card" style="margin-top:10px;padding:12px 14px;border:1.5px solid var(--orange,#c97a10);">
+      <div class="card-title" style="margin-bottom:6px;">👥 Others On Leave (Same Dates) — ${others.length}</div>
+      <div class="kd-table-wrap"><table class="kd-table"><thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
+    </div>`;
+  } catch (e2) { box.innerHTML = ''; }
+}
+
+// v-new (Direct Action — MIS gives a direct/instant approval here, so
+// unlike a normal apply/modify request, there's no separate later
+// review step; MIS needs to see "who else is on leave that date"
+// BEFORE deciding, not after). Same lightweight, employee-safe
+// getLeaveConflictsJSON endpoint as Apply/Modify Leave already use.
+async function refreshDirectConflicts() {
+  const box = document.getElementById('directConflicts');
+  if (!box) return;
+  const s = document.getElementById('directStartDate').value;
+  const e = document.getElementById('directEndDate').value;
+  if (!s) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="loading" style="padding:8px 0;"><span class="spinner"></span>Checking...</div>';
+  try {
+    const res = await jsonpReliable({ page: 'getLeaveConflictsJSON', startDate: s, endDate: e || s });
+    if (!res || !res.ok) { box.innerHTML = ''; return; }
+    const others = res.conflicts || [];
+    if (others.length === 0) {
+      box.innerHTML = `<div class="card" style="margin-top:10px;padding:12px 14px;">
+        <div class="card-title" style="margin-bottom:6px;">👥 Others On Leave (Same Dates)</div>
+        <div style="font-size:12px;color:var(--text3);">Nobody else has a leave overlapping these dates. ✅</div>
+      </div>`;
+      return;
+    }
+    const rowsHtml = others.map(o => {
+      const oRange = o.startDate === o.endDate ? fmtDMY(o.startDate) : fmtDMY(o.startDate) + ' → ' + fmtDMY(o.endDate);
+      return `<tr><td>${o.name}</td><td>${o.type}</td><td>${oRange}</td><td><span class="pill ${pillClass(o.status)}">${statusLabel(o.status)}</span></td></tr>`;
+    }).join('');
+    box.innerHTML = `<div class="card" style="margin-top:10px;padding:12px 14px;border:1.5px solid var(--orange,#c97a10);">
+      <div class="card-title" style="margin-bottom:6px;">👥 Others On Leave (Same Dates) — ${others.length}</div>
+      <div class="kd-table-wrap"><table class="kd-table"><thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
+    </div>`;
+  } catch (e2) { box.innerHTML = ''; }
 }
 
 function onModifyModeChange() {
@@ -5035,6 +5273,7 @@ async function loadDirectActionPage() {
   const t = todayYMD();
   document.getElementById('directStartDate').value = t;
   document.getElementById('directEndDate').value = t;
+  refreshDirectConflicts();
 
   if (directEmpCache.length > 0) { populateDirectEmpSelect(); return; }
   try {
@@ -5421,28 +5660,50 @@ async function loadPermFeatureList() {
 // `checkClass`/`idPrefix`/`onChangeFn` let the same builder serve both
 // the Employee ("...Emp") and Admin (no suffix) panels with separate
 // DOM ids so the two panels never collide.
+// v-redesign (permission editor UI): the old version treated every
+// single feature as its OWN mini-accordion ("↳ Leave: Calendar" as a
+// clickable header with an ON/OFF pill AND a ▾ arrow that expanded to
+// reveal one lone checkbox inside) — confusing, and nothing to actually
+// click-expand since each "section" only ever contained itself. Now:
+// ONE real heading per module (Leave, Loyalty Card, KPI, DSR, Leads,
+// Golden Aura, Stock), with every one of its features listed directly
+// underneath as a plain checkbox — nothing to expand, nothing that
+// opens another box, tick what's needed and Save.
 function buildPermAccordionHtml(features, perms, checkClass, idPrefix, onChangeFn) {
-  let html = '';
+  // Group the flat features[] list (each entry still labeled "↳ Leave:
+  // X" from the backend for backward compatibility) by its module
+  // prefix, so this can render one heading + all its checkboxes
+  // together instead of one heading PER feature.
+  const groups = []; // [{ sectionLabel, sectionIcon, items: [{key,label}] }]
+  let current = null;
   (features || []).forEach(f => {
-    const subs = f.subs || [];
-    const anyOn = perms ? subs.some(s => !!perms[s.key]) : false;
-    html += `<div class="card" style="padding:0;margin-bottom:8px;overflow:hidden;">
-      <div onclick="${idPrefix}_toggleAccordion('${f.key}')" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;cursor:pointer;background:${anyOn ? 'var(--green-bg)' : '#fff'};">
-        <span style="font-size:13px;font-weight:700;color:var(--text);">${f.label}</span>
-        <span style="display:flex;align-items:center;gap:8px;">
-          <span class="pill" style="background:${anyOn ? 'var(--green)' : '#ddd'};color:#fff;font-size:10px;">${anyOn ? 'ON' : 'OFF'}</span>
-          <span id="${idPrefix}_acc_arrow_${f.key}" style="font-size:12px;color:var(--text3);">▾</span>
-        </span>
-      </div>
-      <div id="${idPrefix}_acc_body_${f.key}" style="display:none;padding:6px 14px 12px;border-top:1px solid var(--border);">`;
-    subs.forEach(s => {
+    const isSectionRow = !f.label.startsWith('↳'); // e.g. "📋 Leave (section)" — the module's own master row
+    if (isSectionRow) {
+      const iconMatch = f.label.match(/^(\S+)\s*(.*)$/);
+      current = { sectionIcon: iconMatch ? iconMatch[1] : '📁', sectionLabel: (iconMatch ? iconMatch[2] : f.label).replace(/\s*\(section\)\s*$/i, ''), items: [] };
+      groups.push(current);
+      // The section's own master feature still gets a checkbox too —
+      // "whole module on/off" as just another item in the same flat list.
+      (f.subs || []).forEach(s => current.items.push(s));
+    } else if (current) {
+      // Sub labels here are already clean (e.g. "Calendar", "Approve",
+      // "Reject") — no "Section: " prefix to strip, just add them as-is.
+      (f.subs || []).forEach(s => current.items.push(s));
+    }
+  });
+
+  let html = '';
+  groups.forEach(g => {
+    html += `<div class="card" style="padding:12px 14px;margin-bottom:10px;">
+      <div style="font-size:13.5px;font-weight:800;color:var(--text);margin-bottom:8px;">${g.sectionIcon} ${g.sectionLabel}</div>`;
+    g.items.forEach(s => {
       const checked = perms ? !!perms[s.key] : false;
-      html += `<label style="display:flex;align-items:center;gap:9px;padding:8px 2px;cursor:pointer;">
-        <input type="checkbox" class="${checkClass}" data-key="${s.key}" ${checked ? 'checked' : ''} style="width:18px;height:18px;flex-shrink:0;accent-color:var(--purple);cursor:pointer;" onchange="${onChangeFn}('${f.key}')">
+      html += `<label style="display:flex;align-items:center;gap:9px;padding:7px 2px;cursor:pointer;">
+        <input type="checkbox" class="${checkClass}" data-key="${s.key}" ${checked ? 'checked' : ''} style="width:18px;height:18px;flex-shrink:0;accent-color:var(--purple);cursor:pointer;" onchange="${onChangeFn}('${s.key}')">
         <span style="font-size:12.5px;color:var(--text2);">${s.label}</span>
       </label>`;
     });
-    html += `</div></div>`;
+    html += `</div>`;
   });
   return html;
 }
@@ -5479,6 +5740,10 @@ function renderSettingsEmpBody(emp) {
   let html = `<div class="card">
     <div class="card-title">${nameLabel}</div>
     ${!emp ? '<p style="font-size:11px;color:var(--text3);margin-bottom:8px;">Pick an employee above to enable editing — every box below is already visible, it just cannot be saved until someone is selected.</p>' : ''}
+    <label style="display:flex;align-items:center;gap:9px;padding:10px 2px;cursor:pointer;">
+      <input type="checkbox" id="empDashboardAccessCheck" ${emp && emp.dashboardAccess !== false ? 'checked' : ''} ${disabled} style="width:19px;height:19px;flex-shrink:0;accent-color:var(--purple);cursor:pointer;">
+      <span style="font-size:13px;color:var(--text);font-weight:600;">📊 Dashboard Access</span>
+    </label>
     <label style="display:flex;align-items:center;gap:9px;padding:10px 2px;cursor:pointer;">
       <input type="checkbox" id="empLeaveAccessCheck" ${emp && emp.leaveAccess ? 'checked' : ''} ${disabled} style="width:19px;height:19px;flex-shrink:0;accent-color:var(--purple);cursor:pointer;">
       <span style="font-size:13px;color:var(--text);font-weight:600;">📋 Leave Access</span>
@@ -5564,21 +5829,11 @@ async function loadSettingsEmpGranular(empId, empName) {
   }
 }
 
-function emp_toggleAccordion(key) {
-  const body = document.getElementById('emp_acc_body_' + key);
-  const arrow = document.getElementById('emp_acc_arrow_' + key);
-  const open = body.style.display === 'block';
-  body.style.display = open ? 'none' : 'block';
-  arrow.textContent = open ? '▾' : '▴';
-}
-function onSettingsCheckChangeEmp(featureKey) {
-  const header = document.querySelector(`#emp_acc_body_${featureKey}`).previousElementSibling;
-  const anyOn = Array.from(document.querySelectorAll(`#emp_acc_body_${featureKey} .settings-perm-check-emp`)).some(cb => cb.checked);
-  header.style.background = anyOn ? 'var(--green-bg)' : '#fff';
-  const pill = header.querySelector('.pill');
-  pill.style.background = anyOn ? 'var(--green)' : '#ddd';
-  pill.textContent = anyOn ? 'ON' : 'OFF';
-}
+// v-redesign: no longer needs to do anything — the old accordion
+// header/ON-OFF pill this used to keep in sync doesn't exist anymore
+// (flat checkbox list now, see buildPermAccordionHtml). Kept as a
+// no-op so the onchange="..." wiring on each checkbox stays harmless.
+function onSettingsCheckChangeEmp(featureKey) { /* no-op — see comment above */ }
 
 // Toggles every detailed-access checkbox for the currently selected
 // employee between Select All and Deselect All, same behavior as the
@@ -5618,6 +5873,7 @@ async function saveSettingsEmpGranular(empId, empName) {
 
 async function saveSettingsEmpAccess(empId, empName) {
   if (!empId) { toast('Select an employee first', 'error'); return; }
+  const dashboardEnabled = document.getElementById('empDashboardAccessCheck').checked;
   const enabled = document.getElementById('empLoyaltyAccessCheck').checked;
   const kpiEnabled = document.getElementById('empKpiAccessCheck').checked;
   const dsrEnabled = document.getElementById('empDsrAccessCheck').checked;
@@ -5627,6 +5883,7 @@ async function saveSettingsEmpAccess(empId, empName) {
   const goldenAuraEnabled = document.getElementById('empGoldenAuraAccessCheck').checked;
   const payload = {
     page: 'saveEmployeeLoyaltyAccessAPI', empId, empName,
+    dashboardEnabled: dashboardEnabled ? 'true' : 'false',
     enabled: enabled ? 'true' : 'false', kpiEnabled: kpiEnabled ? 'true' : 'false', dsrEnabled: dsrEnabled ? 'true' : 'false',
     leaveEnabled: leaveEnabled ? 'true' : 'false', leadsEnabled: leadsEnabled ? 'true' : 'false', stockEnabled: stockEnabled ? 'true' : 'false',
     goldenAuraEnabled: goldenAuraEnabled ? 'true' : 'false',
@@ -5640,7 +5897,7 @@ async function saveSettingsEmpAccess(empId, empName) {
       if (res.ok) {
         toast('✅ Access saved for ' + empName, 'success');
         const emp = (window.__settingsEmpList || []).find(e => e.empId === empId);
-        if (emp) { emp.loyaltyAccess = enabled; emp.kpiAccess = kpiEnabled; emp.dsrAccess = dsrEnabled; emp.leaveAccess = leaveEnabled; emp.leadsAccess = leadsEnabled; emp.stockAccess = stockEnabled; emp.goldenAuraAccess = goldenAuraEnabled; }
+        if (emp) { emp.dashboardAccess = dashboardEnabled; emp.loyaltyAccess = enabled; emp.kpiAccess = kpiEnabled; emp.dsrAccess = dsrEnabled; emp.leaveAccess = leaveEnabled; emp.leadsAccess = leadsEnabled; emp.stockAccess = stockEnabled; emp.goldenAuraAccess = goldenAuraEnabled; }
       } else {
         toast(res.error || 'Save failed', 'error');
       }
@@ -5791,24 +6048,11 @@ async function onSettingsAdminSelected() {
   }
 }
 
-function adm_toggleAccordion(key) {
-  const body = document.getElementById('adm_acc_body_' + key);
-  const arrow = document.getElementById('adm_acc_arrow_' + key);
-  const open = body.style.display === 'block';
-  body.style.display = open ? 'none' : 'block';
-  arrow.textContent = open ? '▾' : '▴';
-}
-
 // Live-updates the ON/OFF badge and header tint the instant a checkbox
 // changes, so MIS gets immediate visual feedback before even saving.
-function onSettingsCheckChange(featureKey) {
-  const header = document.querySelector(`#adm_acc_body_${featureKey}`).previousElementSibling;
-  const anyOn = Array.from(document.querySelectorAll(`#adm_acc_body_${featureKey} .settings-perm-check`)).some(cb => cb.checked);
-  header.style.background = anyOn ? 'var(--green-bg)' : '#fff';
-  const pill = header.querySelector('.pill');
-  pill.style.background = anyOn ? 'var(--green)' : '#ddd';
-  pill.textContent = anyOn ? 'ON' : 'OFF';
-}
+// v-redesign: no longer needs to do anything — see comment on
+// onSettingsCheckChangeEmp above.
+function onSettingsCheckChange(featureKey) { /* no-op — see comment above */ }
 
 // Toggles EVERY checkbox in the Admin Access panel (all 6 section master
 // switches + every individual sub-permission inside every accordion) in
@@ -6009,6 +6253,7 @@ function renderEmpProfile() {
 
 // Maps each SM_Permissions feature key to the DOM elements it controls
 const SM_FEATURE_ELEMENTS = {
+  dashboardHub: ['adminQADashboard'],
   calendar:  ['adminQACalendar'],
   balance:   ['adminQABalance'],
   empwise:   ['adminQAEmpwise'],
@@ -6022,6 +6267,7 @@ const SM_FEATURE_ELEMENTS = {
   loyDash:       ['adminQALoyDash'],
   loyUpcoming:   ['adminQALoyUpcoming'],
   loyIncenthist: ['adminQALoyIncenthist'],
+  leadsReport: ['adminQALeadsReport'],
   kpi: ['adminQAKpi'],
   kpiTarget: ['adminQAKpiTarget'], kpiTillDate: ['adminQAKpiTillDate'],
   kpiLastMonth: ['adminQAKpiLastMonth'], kpiCompare: ['adminQAKpiCompare'], kpiRules: ['adminQAKpiRules'],
@@ -6139,7 +6385,6 @@ function showAdminPage(page) {
   window.scrollTo(0, 0);
   if(page==='acalendar') renderAdminCalendar();
   if(page==='loyalty') { initLoyaltyPage('admin'); loadLoyaltyHighlights('admin'); }
-  if(page==='loyalty-dash') loadLoyaltyDashboard('admin');
   if(page==='loyalty-leaderboard') loadLoyaltyLeaderboard('admin');
   if(page==='kpi') { loadEomBanner('admin'); loadKpiHighlights('admin'); }
   if(page==='kpi-rules') renderKpiRules('admin');
@@ -6177,6 +6422,7 @@ function showAdminPage(page) {
   if(page==='pending') renderPending();
   if(page==='notices') loadNoticesForAdmin();
   if(page==='leads') loadAdminLeadsHome();
+  if(page==='dashboard-hub') loadAdminDashboardHub();
   if(page==='leads-overview') loadAdminLeadsOverview();
   if(page==='leads-submitted') loadAdminLeadsSubmitted();
   if(page==='leads-report') loadAdminLeadsReport();
@@ -6655,11 +6901,14 @@ async function submitNewLoyaltyCard() {
   const errBox = document.getElementById('ncErrorMsg');
   errBox.style.display = 'none';
 
-  const custName   = document.getElementById('ncCustName').value.trim();
+  // v-fix (mandatory formatting): uppercase at the point of collection,
+  // same as DSR — the actual saved/generated data is uppercase, not
+  // just its on-screen display.
+  const custName   = document.getElementById('ncCustName').value.trim().toUpperCase();
   const occupation = document.getElementById('ncOccupation').value.trim();
   const orgName    = document.getElementById('ncOrgName').value.trim();
   const phone      = document.getElementById('ncPhone').value.trim();
-  const address    = document.getElementById('ncAddress').value.trim();
+  const address    = document.getElementById('ncAddress').value.trim().toUpperCase();
   const aadhaarNo  = document.getElementById('ncAadhaarNo').value.trim();
   const panNo      = document.getElementById('ncPanNo').value.trim();
   const cardType   = document.getElementById('ncCardType').value;
@@ -7060,6 +7309,7 @@ function loadLoyaltyMyStats() {
   const from = document.getElementById('loyEmpFromDate').value;
   const to   = document.getElementById('loyEmpToDate').value;
   content.innerHTML = '<div class="loading"><span class="spinner"></span>Loading...</div>';
+  loadLoyaltyMyStatsTrend();
 
   jsonpReliable({ page: 'loyaltyMyStatsAPI', empName: state.empName, fromDate: from, toDate: to })
     .then(res => {
@@ -7114,7 +7364,27 @@ function loadLoyaltyMyStats() {
     .catch(err => { content.innerHTML = '<div class="empty-state"><p>Failed: ' + err.message + '</p></div>'; });
 }
 
-// ── "My Cards" (item B) — employee's own issued cards, masked ──
+// Monthly Trend + Mail button — this used to be the separate employee
+// "Dashboard" quick-action/page; it's now merged straight into the bottom
+// of "My Incentive" so it's one tap away instead of a whole extra page.
+function loadLoyaltyMyStatsTrend() {
+  const box = document.getElementById('loyEmpStatsTrend');
+  if (!box) return;
+  jsonpReliable({ page: 'loyaltyDashboardAPI', role: 'EMP', empName: state.empName })
+    .then(res => {
+      if (!res || !res.ok) { box.innerHTML = ''; return; }
+      let html = `<div class="card"><div class="card-title">📊 Monthly Trend (last 3 months)</div>
+        <div class="kd-table-wrap"><table class="kd-table"><thead><tr><th>Month</th><th>Cards</th></tr></thead><tbody>`;
+      res.monthlyTrend.forEach(m => {
+        html += `<tr><td>${m.label}</td><td><b>${m.count}</b></td></tr>`;
+      });
+      html += `</tbody></table></div></div>
+      <button class="btn-loy-card" onclick="mailLoyaltyDashboard('emp')">📧 Mail This Overview</button>`;
+      box.innerHTML = html;
+      window.__loyDashData_emp = res; // stashed for the Mail button
+    })
+    .catch(() => { box.innerHTML = ''; });
+}
 function loadLoyaltyMyCards() {
   const summary = document.getElementById('loyMyCardsSummary');
   const content = document.getElementById('loyMyCardsContent');
@@ -7281,6 +7551,7 @@ function mailLoyaltyMyStats() {
 function loadLoyaltyAdminStats() {
   const content = document.getElementById('loyAdminStatsContent');
   content.innerHTML = '<div class="loading"><span class="spinner"></span>Loading...</div>';
+  loadLoyaltyAdminStatsOverview();
 
   jsonpReliable({ page: 'loyaltyAdminStatsAPI' })
     .then(res => {
@@ -7307,6 +7578,30 @@ function loadLoyaltyAdminStats() {
       window.__loyAdminStatsData = res;
     })
     .catch(err => { content.innerHTML = '<div class="empty-state"><p>Failed: ' + err.message + '</p></div>'; });
+}
+
+// Store-wide KPI overview tiles — this used to be the separate "Dashboard"
+// quick-action/page; it's now merged straight into the top of "All
+// Employees" so the same info is one tap away instead of a whole extra page.
+function loadLoyaltyAdminStatsOverview() {
+  const box = document.getElementById('loyAdminStatsOverview');
+  if (!box) return;
+  jsonpReliable({ page: 'loyaltyDashboardAPI', role: 'ADMIN' })
+    .then(res => {
+      if (!res || !res.ok) { box.innerHTML = ''; return; }
+      const k = res.kpi;
+      box.innerHTML = `<div class="card">
+        <div class="card-title">📈 Store-Wide Overview</div>
+        <div class="stat-tile-row">
+          <div class="stat-tile" style="background:var(--purple-bg);border-color:var(--purple);"><div class="stat-tile-val" style="color:var(--purple)">${k.totalCards}</div><div class="stat-tile-lbl">Total Cards (All-Time)</div></div>
+          <div class="stat-tile" style="background:var(--green-bg);border-color:var(--green);"><div class="stat-tile-val" style="color:var(--green)">${k.approvedCards}</div><div class="stat-tile-lbl">Approved</div></div>
+          <div class="stat-tile" style="background:var(--orange-bg);border-color:var(--orange);"><div class="stat-tile-val" style="color:var(--orange)">${k.pendingCards}</div><div class="stat-tile-lbl">Pending</div></div>
+          <div class="stat-tile" style="background:var(--blue-bg);border-color:var(--blue);"><div class="stat-tile-val" style="color:var(--blue)">₹${fmtNum(k.pendingIncentive)}</div><div class="stat-tile-lbl">Pending Amount</div></div>
+        </div>
+        <div style="font-size:12px;color:var(--text2);margin-top:10px;">📆 This Month: <b>${k.thisMonthCards}</b> cards</div>
+      </div>`;
+    })
+    .catch(() => { box.innerHTML = ''; });
 }
 
 function mailLoyaltyAdminStats() {
@@ -7433,8 +7728,12 @@ function renderKpiRules(who) {
     const slabRows = res.slabs.map(s => `<tr><td>${s.label}</td><td>${s.pointsLabel}</td></tr>`).join('');
 
     const gradeRows = res.grades.map(g =>
-      `<tr><td>${g.grade === 'S' ? '🏆 ' : ''}${g.grade}</td><td>${g.label}</td><td>${g.scoreNeeded}</td></tr>`
+      `<tr><td>${g.grade === 'A+' ? '🏆 ' : ''}${g.grade}</td><td>${g.label}</td><td>${g.scoreNeeded}</td></tr>`
     ).join('');
+
+    const dealsBonusNote = res.dealsBonusRate
+      ? `<div class="kd-note" style="margin-top:10px;">🤝 <b>Deals Bonus</b> — a separate, uncapped bonus on top of the score above: (Deals ÷ Purchase Target) × ${res.dealsBonusRate}. This is why your Overall Score can go above 100 — a very high Deals count pushes it past that mark, which is also why the top grade is "Score > 100" rather than a fixed number.</div>`
+      : '';
 
     box.innerHTML = `
     <div class="card-title">⚖️ How Your Overall Score Is Built (out of 100)</div>
@@ -7445,6 +7744,7 @@ function renderKpiRules(who) {
       </table>
     </div>
     <div class="kd-note">Each category's points are earned in slabs based on % of target achieved — hitting 100%+ earns the full weight plus a bonus for every % over. Max score per category is capped at ${res.capMultiplier}× its weight.</div>
+    ${dealsBonusNote}
     <div class="kd-table-wrap" style="margin:10px 0 16px;">
       <table class="kd-table">
         <tr><th>% of Target Achieved</th><th>Points Earned</th></tr>
@@ -7480,7 +7780,7 @@ function loadKpiTarget(who) {
   hideExportBtn(box.id);
   box.innerHTML = '<div class="loading"><span class="spinner"></span>Loading...</div>';
   jsonpReliable(kpiEmpParams(who, { page: 'kpiTargetJSON' })).then(res => {
-    if (!res || !res.ok) { box.innerHTML = '<div class="empty-state"><p>Failed to load.</p><button class=\"btn-secondary\" style=\"margin-top:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:36px;\" onclick=\"loadKpiTarget('" + who + "')\" title=\"Retry\">🔄</button></div>'; return; }
+    if (!res || !res.ok) { box.innerHTML = '<div class="empty-state"><p>Failed to load.</p><button class=\"btn-secondary\" style=\"margin-top:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:36px;\" onclick=\"loadKpiTarget(\'" + who + "\')\" title=\"Retry\">🔄</button></div>'; return; }
     if (!res.rows.length) { box.innerHTML = '<div class="empty-state"><p>No target set yet.</p></div>'; return; }
     let html = '';
     res.rows.forEach(r => {
@@ -7509,12 +7809,14 @@ function kpiRowCardHtml(r) {
       <div class="kd-box"><span class="kd-ic">🤝</span><span class="kd-val">${r.deals}</span><span class="kd-lbl">Deals</span></div>
       <div class="kd-box"><span class="kd-ic">🔁</span><span class="kd-val">${r.conversionPct}</span><span class="kd-lbl">Conversion</span></div>
     </div>
-    <div class="kd-note" style="margin-bottom:4px;font-weight:700;color:var(--purple);">🛍️ PURCHASE</div>
+    <div class="kd-note" style="margin-bottom:4px;font-weight:700;color:var(--purple);">🛍️ PURCHASE + DEALS BONUS</div>
     <div class="kd-stats" style="margin-bottom:8px;">
       <div class="kd-box"><span class="kd-val">${r.purchTarget}</span><span class="kd-lbl">Target</span></div>
       <div class="kd-box"><span class="kd-val">${r.purchases}</span><span class="kd-lbl">Purchases</span></div>
       <div class="kd-box"><span class="kd-val">${r.purchAchPct}</span><span class="kd-lbl">Ach %</span></div>
-      <div class="kd-box"><span class="kd-val">${r.purchScore}</span><span class="kd-lbl">Score</span></div>
+      <div class="kd-box"><span class="kd-val">${r.purchScore}</span><span class="kd-lbl">Purch Score</span></div>
+      <div class="kd-box"><span class="kd-val">${r.dealsRatio}</span><span class="kd-lbl">Deals Ratio</span></div>
+      <div class="kd-box"><span class="kd-val">${r.dealsBonus}</span><span class="kd-lbl">Deals Bonus</span></div>
     </div>
     <div class="kd-note" style="margin-bottom:4px;font-weight:700;color:var(--purple);">💳 LOYALTY CARDS</div>
     <div class="kd-stats" style="margin-bottom:8px;">
@@ -7588,7 +7890,7 @@ function loadKpiTillDate(who) {
   hideExportBtn(box.id);
   box.innerHTML = '<div class="loading"><span class="spinner"></span>Loading...</div>';
   jsonpReliable(kpiEmpParams(who, { page: 'kpiTillDateJSON' })).then(res => {
-    if (!res || !res.ok) { box.innerHTML = '<div class="empty-state"><p>Failed to load.</p><button class=\"btn-secondary\" style=\"margin-top:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:36px;\" onclick=\"loadKpiTillDate('" + who + "')\" title=\"Retry\">🔄</button></div>'; return; }
+    if (!res || !res.ok) { box.innerHTML = '<div class="empty-state"><p>Failed to load.</p><button class=\"btn-secondary\" style=\"margin-top:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:36px;\" onclick=\"loadKpiTillDate(\'" + who + "\')\" title=\"Retry\">🔄</button></div>'; return; }
     if (!res.rows.length) { box.innerHTML = '<div class="empty-state"><p>No KPI data yet. Ask MIS to generate the KPI report.</p></div>'; return; }
     let html = staleBannerHtml(res.title);
     html += res.title ? `<div class="kd-note">${res.title}</div>` : '';
@@ -7612,7 +7914,7 @@ function loadKpiMonthly(who) {
   hideExportBtn(box.id);
   box.innerHTML = '<div class="loading"><span class="spinner"></span>Loading...</div>';
   jsonpReliable(kpiEmpParams(who, { page: 'kpiMonthlyJSON' })).then(res => {
-    if (!res || !res.ok) { box.innerHTML = '<div class="empty-state"><p>Failed to load.</p><button class=\"btn-secondary\" style=\"margin-top:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:36px;\" onclick=\"loadKpiMonthly('" + who + "')\" title=\"Retry\">🔄</button></div>'; return; }
+    if (!res || !res.ok) { box.innerHTML = '<div class="empty-state"><p>Failed to load.</p><button class=\"btn-secondary\" style=\"margin-top:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:36px;\" onclick=\"loadKpiMonthly(\'" + who + "\')\" title=\"Retry\">🔄</button></div>'; return; }
     if (!res.rows.length) { box.innerHTML = '<div class="empty-state"><p>No monthly KPI data yet.</p></div>'; return; }
     let html = res.title ? `<div class="kd-note">${res.title}</div>` : '';
     if (who === 'emp' && res.topPerformer) {
@@ -7659,7 +7961,7 @@ function loadKpiCompare(who) {
   hideExportBtn(box.id);
   box.innerHTML = '<div class="loading"><span class="spinner"></span>Loading...</div>';
   jsonpReliable(kpiEmpParams(who, { page: 'kpiComparisonJSON' })).then(res => {
-    if (!res || !res.ok) { box.innerHTML = '<div class="empty-state"><p>Failed to load.</p><button class=\"btn-secondary\" style=\"margin-top:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:36px;\" onclick=\"loadKpiCompare('" + who + "')\" title=\"Retry\">🔄</button></div>'; return; }
+    if (!res || !res.ok) { box.innerHTML = '<div class="empty-state"><p>Failed to load.</p><button class=\"btn-secondary\" style=\"margin-top:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:36px;\" onclick=\"loadKpiCompare(\'" + who + "\')\" title=\"Retry\">🔄</button></div>'; return; }
     if (!res.generated || !res.rows.length) {
       box.innerHTML = `<div class="empty-state"><p>${res.note || 'No comparison data yet.'}</p></div>`; return;
     }
@@ -8049,55 +8351,109 @@ function loadDsrToday(who, date) {
   if (date) reqParams.date = date;
   jsonpReliable(kpiEmpParams(who, reqParams)).then(res => {
     if (!res || !res.ok) { box.innerHTML = '<div class="empty-state"><p>' + (res && res.error || 'Failed to load.') + '</p><button class=\"btn-secondary\" style=\"margin-top:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:36px;\" onclick=\"loadDsrToday(\'\" + who + \"\')\" title=\"Retry\">🔄</button></div>'; return; }
-    if (!res.rows.length) { box.innerHTML = '<div class="empty-state"><p>No DSR entries filed that day.</p></div>'; return; }
+    window['__dsrTodayRes_' + who] = res;
 
-    // Group every item-row that shares the same DSR No into ONE card —
-    // a single DSR (one customer, one bill) can have multiple items.
-    const groups = {};
-    const order = [];
-    res.rows.forEach(d => {
-      const key = d.dsrNo || (d.customerName + '|' + d.mobile + '|' + d.entryTime);
-      if (!groups[key]) { groups[key] = { ...d, items: [] }; order.push(key); }
-      groups[key].items.push(d);
-    });
+    // v-new (Item 4 — Admin employee-wise DSR filter): populate the
+    // dropdown from whoever actually has entries in this data — no
+    // separate backend call needed, all the rows are already here.
+    if (who === 'admin') {
+      const sel = document.getElementById('dsrTodayEmpFilter-admin');
+      if (sel) {
+        const names = [...new Set(res.rows.map(r => r.employee).filter(Boolean))].sort();
+        const prevVal = sel.value;
+        sel.innerHTML = '<option value="">-- All Employees --</option>' + names.map(n => `<option value="${escJs(n)}">${n}</option>`).join('');
+        if (names.includes(prevVal)) sel.value = prevVal; // keep selection across a date change if still valid
+      }
+    }
+    renderDsrTodayFiltered(who);
+  }).catch(() => { box.innerHTML = '<div class="empty-state"><p>Could not load.</p><button class=\"btn-secondary\" style=\"margin-top:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:36px;\" onclick=\"loadDsrToday(\'' + who + '\')\" title=\"Retry\">🔄</button></div>'; });
+}
 
-    let missingPhotoCount = 0;
-    let html = `<div class="kd-note">${fmtDMY(res.date)} — ${order.length} DSR${order.length === 1 ? '' : 's'} (${res.rows.length} item${res.rows.length === 1 ? '' : 's'})</div>`;
-    let photoIdx = 0, itemIdx = 0;
-    window['__dsrTodayPhotos_' + who] = [];
-    window['__dsrTodayItems_' + who] = [];
+// Renders from the already-fetched data (window.__dsrTodayRes_*) — the
+// Employee filter calls this directly, no re-fetch needed.
+function renderDsrTodayFiltered(who) {
+  const box = document.getElementById('dsrTodayBox-' + who);
+  const res = window['__dsrTodayRes_' + who];
+  if (!res) return;
+  const empFilterSel = who === 'admin' ? document.getElementById('dsrTodayEmpFilter-admin') : null;
+  const empFilter = empFilterSel ? empFilterSel.value : '';
+  const filteredRows = empFilter ? res.rows.filter(r => r.employee === empFilter) : res.rows;
 
-    order.forEach(key => {
-      const g = groups[key];
+  if (!filteredRows.length) { box.innerHTML = `<div class="empty-state"><p>No DSR entries ${empFilter ? 'for ' + empFilter : ''} that day.</p></div>`; return; }
+
+  // Group every item-row that shares the same DSR No into ONE card —
+  // a single DSR (one customer, one bill) can have multiple items.
+  const groups = {};
+  const order = [];
+  filteredRows.forEach(d => {
+    const key = d.dsrNo || (d.customerName + '|' + d.mobile + '|' + d.entryTime);
+    if (!groups[key]) { groups[key] = { ...d, items: [] }; order.push(key); }
+    groups[key].items.push(d);
+  });
+
+  let missingPhotoCount = 0;
+  let html = `<div class="kd-note">${fmtDMY(res.date)}${empFilter ? ' — ' + empFilter : ''} — ${order.length} DSR${order.length === 1 ? '' : 's'} (${filteredRows.length} item${filteredRows.length === 1 ? '' : 's'})</div>`;
+  let photoIdx = 0, itemIdx = 0;
+  window['__dsrTodayPhotos_' + who] = [];
+  window['__dsrTodayItems_' + who] = [];
+  window['__dsrTodayGroups_' + who] = groups;
+
+  order.forEach(key => {
+    const g = groups[key];
       const payColor = g.paymentStatus === 'Purchased' ? 'green' : g.paymentStatus === 'Advance' ? 'gold' : 'red';
       let itemsHtml = '';
       g.items.forEach(it => {
         window['__dsrTodayItems_' + who].push(it);
         const myItemIdx = itemIdx++;
         if (!it.hasPhoto) missingPhotoCount++;
-        let photoBtn = '<span class="kd-pill red" style="font-size:9.5px;">⚠️ No Photo</span>';
+        // v-fix (No Photo badge confusing employees who DID upload):
+        // hasPhoto is now accurate for everyone (see backend fix), but
+        // an employee never receives the actual photo data — a "View"
+        // button would be broken for them. So: employee sees a plain,
+        // accurate "✅ Photo Uploaded" / "⚠️ No Photo" indicator (informational
+        // only, nothing to click); admin still gets the clickable View
+        // button exactly as before, since they DO receive the photo.
+        let photoBtn = '<span class="kd-pill red" style="font-size:9.5px;white-space:nowrap;">⚠️ No Photo</span>';
         if (it.hasPhoto) {
-          window['__dsrTodayPhotos_' + who].push(it.photo);
-          photoBtn = `<button class="dsr-photo-btn" onclick="viewDsrPhoto(${photoIdx}, '${who}')">📷 View</button>`;
-          photoIdx++;
+          if (who === 'admin') {
+            window['__dsrTodayPhotos_' + who].push(it.photo);
+            photoBtn = `<button class="dsr-photo-btn" onclick="viewDsrPhoto(${photoIdx}, '${who}')">📷 View</button>`;
+            photoIdx++;
+          } else {
+            photoBtn = '<span class="kd-pill green" style="font-size:9.5px;white-space:nowrap;">✅ Photo Uploaded</span>';
+          }
         }
         const editBtn = who === 'admin' ? `<button class="dsr-photo-btn" style="margin-left:6px;" onclick="openDsrEditModal(${myItemIdx},'${who}')">✏️ Edit</button>` : '';
-        itemsHtml += `<div class="dsr-item-row">
-          <div><b>${it.itemName || '—'}</b><span class="dsr-item-sub">${it.design ? ' · ' + it.design : ''}${it.tunch ? ' · Tunch ' + it.tunch : ''}${it.weight ? ' · ' + it.weight + 'g' : ''}${it.tagNo ? ' · Tag ' + it.tagNo : ''}</span></div>
-          <div style="display:flex;">${photoBtn}${editBtn}</div>
-        </div>`;
+        itemsHtml += `<tr>
+          <td>${it.type || '—'}</td>
+          <td>${it.productFrom || '—'}</td>
+          <td>${it.tagStatus || '—'}</td>
+          <td>${it.tagNo || '—'}</td>
+          <td>${it.itemName || '—'}</td>
+          <td>${it.design || '—'}</td>
+          <td>${it.tunch || '—'}</td>
+          <td>${it.weight || '—'}</td>
+          <td style="white-space:nowrap;">${photoBtn}${editBtn}</td>
+        </tr>`;
       });
 
       html += `<div class="dsr-receipt-card">
-        <div class="dsr-receipt-hd">
-          <span class="dsr-receipt-id">🧾 ${g.dsrNo || '—'}</span>
+        <div class="dsr-receipt-hd"${who === 'admin' ? ` onclick="openDsrDetailModal('${key}','${who}')" style="cursor:pointer;"` : ''}>
+          <span class="dsr-receipt-id">🧾 ${g.dsrNo || '—'}${who === 'admin' ? ' <span style="font-size:10px;font-weight:400;opacity:0.85;">(tap for full detail)</span>' : ''}</span>
           <span class="kd-pill ${payColor}">${g.paymentStatus || '—'}</span>
         </div>
         <div class="dsr-receipt-body">
           <div class="dsr-cust-name">${g.customerName || '—'}</div>
           <div class="dsr-cust-addr"><b>📍 ${g.address || '—'}</b></div>
-          <div class="dsr-meta-row">👤 ${g.employee} &nbsp;·&nbsp; 📱 ${g.mobile || '—'} &nbsp;·&nbsp; 📅 Bill: ${fmtDMY(g.billDate)} &nbsp;·&nbsp; 🕐 ${g.entryTime}</div>
-          <div class="dsr-items-wrap">${itemsHtml}</div>
+          <div class="dsr-meta-row"><span style="font-size:13px;font-weight:700;color:var(--purple-dark);">👤 ${g.employee}</span> &nbsp;·&nbsp; 📱 ${g.mobile || '—'} &nbsp;·&nbsp; 📅 Bill: ${fmtDMY(g.billDate)} &nbsp;·&nbsp; 🕐 ${g.entryTime}</div>
+          <div class="dsr-items-wrap" style="border:1.5px solid var(--border);border-radius:8px;overflow-x:auto;margin-top:8px;">
+            <table class="dsr-items-table" style="white-space:nowrap;">
+              <thead>
+                <tr><th>Type</th><th>From</th><th>Tag Status</th><th>Tag No</th><th>Product</th><th>Design</th><th>Tunch</th><th>Weight</th><th>Photo</th></tr>
+              </thead>
+              <tbody>${itemsHtml}</tbody>
+            </table>
+          </div>
         </div>
       </div>`;
     });
@@ -8107,17 +8463,24 @@ function loadDsrToday(who, date) {
     if (who === 'admin' && missingPhotoCount > 0) {
       toast(`⚠️ ${missingPhotoCount} item(s) missing photo today!`, 'error');
     }
-  }).catch(() => { box.innerHTML = '<div class="empty-state"><p>Could not load.</p><button class="btn-secondary" style="margin-top:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:36px;" onclick="loadDsrToday(\'" + who + "\')" title="Retry">🔄</button></div>'; });
 }
 
 // Handles both raw base64 photos and Google Drive share links (which
-// can't be used directly as an <img src> — they need the uc?export=view
-// format to actually render as an image).
+// can't be used directly as an <img src> — they need converting to
+// Google's image-CDN format to actually render as an image).
 function dsrPhotoViewUrl(photo) {
   if (!photo) return '';
   if (photo.startsWith('data:image')) return photo;
   const m = photo.match(/[?&]id=([\w-]+)/) || photo.match(/\/d\/([\w-]+)/);
-  if (m) return `https://drive.google.com/uc?export=view&id=${m[1]}`;
+  // v-fix ("URL kanipistundi, photo click chesthene vastundi — direct ga
+  // ravali"): uc?export=view is unreliable as a direct <img src> — Google
+  // frequently redirects it to a viewer page instead of raw image bytes,
+  // which makes the <img> tag fail to load and fall back to the "click
+  // to open" link the user was seeing. googleusercontent.com's /d/ path
+  // is Google's own image-serving CDN and reliably returns the actual
+  // image bytes directly, so the photo now shows immediately with no
+  // extra click needed.
+  if (m) return `https://lh3.googleusercontent.com/d/${m[1]}`;
   return photo;
 }
 
@@ -8190,9 +8553,9 @@ async function saveDsrEdit(idx, who) {
   const payload = {
     page: 'dsrUpdateEntryAPI', role: 'ADMIN', callerEmail: state.adminEmail,
     sheetName: it.sheetName, rowNum: it.rowNum,
-    customerName: document.getElementById('dsrEditCust').value,
+    customerName: (document.getElementById('dsrEditCust').value || '').toUpperCase(),
     mobile: document.getElementById('dsrEditMobile').value,
-    address: document.getElementById('dsrEditAddr').value,
+    address: (document.getElementById('dsrEditAddr').value || '').toUpperCase(),
     itemName: document.getElementById('dsrEditItem').value,
     design: document.getElementById('dsrEditDesign').value,
     tunch: document.getElementById('dsrEditTunch').value,
@@ -8218,12 +8581,88 @@ function loadDsrTodayForDate(who) {
   loadDsrToday(who, d);
 }
 
+// Admin-only "tap a DSR record for complete detail" (Portal update, DSR
+// section item: "DSR details should be viewable cleanly, in the same
+// style as the existing Leave detail-view") — same label/value row layout as
+// openLeaveDetailModal, built from the exact same data already loaded
+// on screen (no extra network call).
+function openDsrDetailModal(key, who) {
+  const groups = window['__dsrTodayGroups_' + who];
+  const g = groups ? groups[key] : null;
+  if (!g) { toast('DSR detail not available', 'error'); return; }
+
+  const existing = document.getElementById('dsrDetailModal');
+  if (existing) existing.remove();
+
+  const payColor = g.paymentStatus === 'Purchased' ? 'green' : g.paymentStatus === 'Advance' ? 'gold' : 'red';
+  const rows = [
+    ['DSR No', g.dsrNo || '—'],
+    ['Status', `<span class="kd-pill ${payColor}">${g.paymentStatus || '—'}</span>`],
+    ['Employee', g.employee || '—'],
+    ['Customer Name', g.customerName || '—'],
+    ['Mobile', g.mobile || '—'],
+    ['Address', g.address || '—'],
+    ['Bill Date', fmtDMY(g.billDate) || '—'],
+    ['Entry Time', g.entryTime || '—']
+  ];
+
+  let rowsHtml = '<div class="kd-table-wrap" style="margin-top:8px;"><table class="kd-table">';
+  rows.forEach(([label, val]) => {
+    rowsHtml += `<tr><td style="font-weight:700;color:var(--text3);text-transform:uppercase;font-size:10.5px;width:100px;">${label}</td><td style="font-weight:600;">${val}</td></tr>`;
+  });
+  rowsHtml += '</table></div>';
+
+  let itemsHtml = `<div class="card-title" style="margin-top:14px;margin-bottom:6px;">🧾 Items (${g.items.length})</div>`;
+  let itemRowsHtml = '';
+  g.items.forEach(it => {
+    const photoBtn = it.hasPhoto ? `<button class="dsr-photo-btn" onclick="dsrDetailViewPhoto('${(it.photo||'').replace(/'/g,"\\'")}')">📷 View Photo</button>` : '<span class="kd-pill red" style="font-size:9.5px;white-space:nowrap;">⚠️ No Photo</span>';
+    itemRowsHtml += `<tr>
+      <td>${it.type || '—'}</td>
+      <td>${it.productFrom || '—'}</td>
+      <td>${it.tagStatus || '—'}</td>
+      <td>${it.tagNo || '—'}</td>
+      <td>${it.itemName || '—'}</td>
+      <td>${it.design || '—'}</td>
+      <td>${it.tunch || '—'}</td>
+      <td>${it.weight || '—'}</td>
+      <td style="white-space:nowrap;">${photoBtn}</td>
+    </tr>`;
+  });
+  itemsHtml += `<div class="dsr-items-wrap" style="border:1.5px solid var(--border);border-radius:8px;overflow-x:auto;">
+    <table class="dsr-items-table" style="white-space:nowrap;">
+      <thead><tr><th>Type</th><th>From</th><th>Tag Status</th><th>Tag No</th><th>Product</th><th>Design</th><th>Tunch</th><th>Weight</th><th>Photo</th></tr></thead>
+      <tbody>${itemRowsHtml}</tbody>
+    </table>
+  </div>`;
+
+  const div = document.createElement('div');
+  div.id = 'dsrDetailModal';
+  div.className = 'modal-overlay show';
+  div.innerHTML = `<div class="modal-box" style="max-width:420px;">
+    <div class="modal-title">🧾 DSR Full Detail</div>
+    ${rowsHtml}
+    ${itemsHtml}
+    <button class="btn-secondary" style="width:100%;margin-top:14px;" onclick="document.getElementById('dsrDetailModal').remove()">Close</button>
+  </div>`;
+  document.body.appendChild(div);
+}
+
+function dsrDetailViewPhoto(photoData) {
+  const w = window.open('', '_blank');
+  if (w) w.document.write(`<html><body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="${photoData}" style="max-width:100%;max-height:100vh;"></body></html>`);
+}
+
 function viewDsrPhoto(idx, who) {
   const photos = window['__dsrTodayPhotos_' + who];
   if (!photos || !photos[idx]) return;
   const url = dsrPhotoViewUrl(photos[idx]);
+  // Second-attempt fallback format, tried before ever giving up and
+  // showing a click-through link — different Drive sharing
+  // configurations occasionally favor one format over the other.
+  const m = (photos[idx] || '').match(/[?&]id=([\w-]+)/) || (photos[idx] || '').match(/\/d\/([\w-]+)/);
+  const altUrl = m ? `https://drive.google.com/uc?export=view&id=${m[1]}` : url;
   const win = window.open('', '_blank');
-  win.document.write(`<!DOCTYPE html><html><head><title>DSR Photo</title><style>body{margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh;}img{max-width:100%;max-height:100vh;}a{color:#fff;font-family:sans-serif;}</style></head><body><img src="${url}" onerror="this.outerHTML='<a href=\\'${url}\\' target=_blank>Could not preview — click to open in Drive</a>'"></body></html>`);
+  win.document.write(`<!DOCTYPE html><html><head><title>DSR Photo</title><style>body{margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh;}img{max-width:100%;max-height:100vh;}a{color:#fff;font-family:sans-serif;}</style></head><body><img src="${url}" onerror="if(this.dataset.retried){this.outerHTML='<a href=\\'${url}\\' target=_blank>Could not preview — click to open in Drive</a>'}else{this.dataset.retried=1;this.src='${altUrl}'}"></body></html>`);
   win.document.close();
 }
 
@@ -8232,7 +8671,7 @@ function loadDsrStatus(who) {
   hideExportBtn(box.id);
   box.innerHTML = '<div class="loading"><span class="spinner"></span>Loading...</div>';
   jsonpReliable(kpiEmpParams(who, { page: 'dsrStatusJSON' })).then(res => {
-    if (!res || !res.ok) { box.innerHTML = '<div class="empty-state"><p>Failed to load.</p><button class=\"btn-secondary\" style=\"margin-top:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:36px;\" onclick=\"loadDsrStatus('" + who + "')\" title=\"Retry\">🔄</button></div>'; return; }
+    if (!res || !res.ok) { box.innerHTML = '<div class="empty-state"><p>Failed to load.</p><button class=\"btn-secondary\" style=\"margin-top:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:36px;\" onclick=\"loadDsrStatus(\'" + who + "\')\" title=\"Retry\">🔄</button></div>'; return; }
     if (!res.rows.length) { box.innerHTML = '<div class="empty-state"><p>No DSR status data yet.</p></div>'; return; }
     let html = '';
     res.rows.forEach(r => {
@@ -8271,7 +8710,7 @@ function loadDsrMissing(who, start, end) {
   if (start) reqParams.start = start;
   if (end) reqParams.end = end;
   jsonpReliable(kpiEmpParams(who, reqParams)).then(res => {
-    if (!res || !res.ok) { box.innerHTML = '<div class="empty-state"><p>Failed to load.</p><button class=\"btn-secondary\" style=\"margin-top:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:36px;\" onclick=\"loadDsrMissing('" + who + "')\" title=\"Retry\">🔄</button></div>'; return; }
+    if (!res || !res.ok) { box.innerHTML = '<div class="empty-state"><p>Failed to load.</p><button class=\"btn-secondary\" style=\"margin-top:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:36px;\" onclick=\"loadDsrMissing(\'" + who + "\')\" title=\"Retry\">🔄</button></div>'; return; }
     if (!res.rows.length) { box.innerHTML = '<div class="empty-state"><p>✅ No missing DSR entries!</p></div>'; return; }
     let html = '';
     res.rows.forEach(r => {
@@ -8755,12 +9194,13 @@ function renderGoldenAuraForm(who) {
 
 async function submitGoldenAura(who) {
   const g = id => document.getElementById(id + '-' + who);
-  const custName = g('gaCustName').value.trim();
+  // v-fix (mandatory formatting): same uppercase-at-source treatment as DSR/Loyalty.
+  const custName = g('gaCustName').value.trim().toUpperCase();
   const mobile = g('gaMobile').value.trim();
   const planType = g('gaPlanType').value;
   const planNo = g('gaPlanNo').value.trim();
   const amount = g('gaAmount').value.trim();
-  const town = g('gaTown').value.trim();
+  const town = g('gaTown').value.trim().toUpperCase();
 
   if (!custName || !mobile || !planType || !planNo || !amount || !town) { toast('Please fill all required fields (*)', 'error'); return; }
   if (!/^\d+$/.test(planNo)) { toast('Plan Number must be numbers only', 'error'); return; }
@@ -9153,7 +9593,7 @@ function openStockChecklistForm(who) {
 // JSON (no JSONP callback support), so we use fetch() directly — the
 // same approach CRM.HTML already uses successfully against this URL.
 // ══════════════════════════════════════
-const LEADS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzsdrdfXyIUsZdRf3cJuuBHwrWZOQd6HBnWF5VAJxtCc6kIHsfph0MktLIT_q83oc9D3Q/exec';
+const LEADS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxGPbxuw3LtgXOrafcsC6cuLLZvPCPwkDkfb7whIrX_r8YmG1B5a_yU4XC-bLw6SGre6Q/exec';
 
 async function leadsApiGet(params) {
   const qs = Object.entries(params).map(([k, v]) => k + '=' + encodeURIComponent(v == null ? '' : v)).join('&');
@@ -9242,15 +9682,51 @@ async function loadEmpLeadsPending() {
   const box = document.getElementById('empLeadsPendingBox');
   box.innerHTML = '<div class="loading"><span class="spinner"></span>Loading...</div>';
   try {
-    const [res, reportRes] = await Promise.all([
+    const [res, reportRes, submittedRes] = await Promise.all([
       leadsApiGet({ action: 'GET_LEADS', empId: state.empId, name: state.empName, email: state.empEmail, date: todayISO() }),
-      leadsApiGet({ action: 'GET_LEADS_REPORT', scope: 'employee', employee: state.empName, date: todayISO() }).catch(() => null)
+      leadsApiGet({ action: 'GET_LEADS_REPORT', scope: 'employee', employee: state.empName, date: todayISO() }).catch(() => null),
+      leadsApiGet({ action: 'GET_DAILY_REPORT', employee: state.empName, role: 'employee', date: todayISO() }).catch(() => null)
     ]);
     if (res.error) {
-      box.innerHTML = '<div class="empty-state"><p>Backend error: ' + res.error + '</p></div>';
+      box.innerHTML = '<div class="empty-state"><p>Backend error: ' + res.error + '</p>' +
+        (res.stack ? '<pre style="font-size:9px;text-align:left;white-space:pre-wrap;color:var(--text3);background:var(--bg);padding:8px;border-radius:8px;margin-top:8px;">' + res.stack.replace(/</g,'&lt;') + '</pre>' : '') +
+        '</div>';
       return;
     }
-    __empPendingLeadsAll = res.leads || [];
+    // v-fix (a submitted lead used to disappear from the list right
+    // away — page reload should keep the full day's list intact): merge
+    // today's ALREADY-submitted entries in alongside the still-open ones, so the full "Today's
+    // Received" list — completed AND pending together — survives a real
+    // page reload, not just staying visible for the rest of THIS
+    // session. The list only truly resets when tomorrow's fresh
+    // dispatch loads (~10 AM, see automatedDispatchAll's trigger time).
+    const normPhone = p => String(p == null ? '' : p).replace(/\D/g, '');
+    const submittedToday = (submittedRes && (submittedRes.entries || (submittedRes.data && submittedRes.data.entries))) || [];
+    const submittedPhoneSet = {};
+    submittedToday.forEach(e => { const p = normPhone(e.phone); if (p) submittedPhoneSet[p] = true; });
+
+    __empPendingLeadsAll = (res.leads || []).map(l => Object.assign({}, l));
+    // Add back any submitted-today lead that's no longer in the server's
+    // "still pending" list, so it still shows (marked done) instead of
+    // just vanishing on reload.
+    const alreadyShownPhones = {};
+    __empPendingLeadsAll.forEach(l => { alreadyShownPhones[normPhone(l.phone)] = true; });
+    submittedToday.forEach(e => {
+      const p = normPhone(e.phone);
+      if (p && !alreadyShownPhones[p]) {
+        __empPendingLeadsAll.push({
+          name: e.name || e.customerName || '', phone: e.phone,
+          custType: e.custType || '', product: e.product || '',
+          completedJustNow: true
+        });
+        alreadyShownPhones[p] = true;
+      }
+    });
+    // Mark any still-pending-looking row that's ALSO in today's
+    // submitted list (edge case: submitted very recently, before the
+    // Pending Leads sheet's own removal caught up) as done too.
+    __empPendingLeadsAll.forEach(l => { if (submittedPhoneSet[normPhone(l.phone)]) l.completedJustNow = true; });
+
     window.__empLeadsData = {};
     __empPendingLeadsAll.forEach(l => { window.__empLeadsData[l.phone] = l; });
     __empPendingSummary = (reportRes && reportRes.ok && reportRes.rows && reportRes.rows[0]) ? reportRes.rows[0] : null;
@@ -9284,18 +9760,22 @@ function renderEmpLeadsPendingTable() {
     ? __empPendingLeadsAll.filter(l => (l.name || '').toLowerCase().includes(term) || (l.phone || '').toLowerCase().includes(term))
     : __empPendingLeadsAll;
 
-  // Total assigned / submitted / pending for today, above the list — so the
-  // pending queue also shows how the day looks overall, not just what's left.
-  const summaryLine = __empPendingSummary
-    ? `<div class="kd-note" style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text3);">
-        <span>Assigned: <b style="color:var(--text);">${__empPendingSummary.assigned}</b></span>
-        <span>Submitted: <b style="color:var(--text);">${__empPendingSummary.submitted}</b></span>
-        <span>Pending: <b style="color:var(--text);">${__empPendingSummary.pending}</b></span>
-      </div>`
-    : '';
+  // Total Received / Completed / Pending for today, above the list — a
+  // lead submitted just now stays IN this same list (marked done, not
+  // removed — see submitLeadCall), so these counts reflect that: server
+  // "Pending" leads still open, plus any submitted during this session.
+  const completedNow = __empPendingLeadsAll.filter(l => l.completedJustNow).length;
+  const totalReceived = __empPendingSummary ? __empPendingSummary.assigned : __empPendingLeadsAll.length;
+  const completedTotal = (__empPendingSummary ? __empPendingSummary.submitted : 0);
+  const pendingNow = __empPendingLeadsAll.length - completedNow;
+  const summaryLine = `<div class="kd-note" style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text3);">
+        <span>Today's Received: <b style="color:var(--text);">${totalReceived}</b></span>
+        <span>Completed: <b style="color:var(--green);">${completedTotal}</b></span>
+        <span>Pending: <b style="color:var(--orange,#c97a10);">${Math.max(0, totalReceived - completedTotal)}</b></span>
+      </div>`;
 
   const searchBar = summaryLine + `<div class="kd-note" style="display:flex;align-items:center;gap:8px;">
-      <span style="flex:1;">${leads.length} lead(s)${term ? ' matching "' + escHtml(term) + '"' : ' today'}</span>
+      <span style="flex:1;">${leads.length} lead(s)${term ? ' matching "' + escHtml(term) + '"' : ' today'} — ${pendingNow} still to call</span>
       <span onclick="toggleLeadSearch('emp')" style="cursor:pointer;font-size:15px;" title="Search leads">🔎</span>
       <input id="empLeadsSearchInput" type="text" placeholder="Name or phone..." value="${escHtml(term)}" oninput="filterEmpLeadsPending(this.value)"
         style="display:${term ? 'inline-block' : 'none'};width:140px;padding:5px 8px;font-size:12px;border:1px solid var(--border);border-radius:8px;">
@@ -9315,11 +9795,23 @@ function renderEmpLeadsPendingTable() {
     '<th style="width:28px;">#</th><th style="text-align:left;">Customer</th><th style="text-align:left;">Contact</th><th style="width:70px;">Action</th>' +
     '</tr></thead><tbody>';
   leads.forEach((l, i) => {
-    html += `<tr>` +
+    const done = !!l.completedJustNow;
+    // v-new: below the customer name — Fresh for a never-called lead, or
+    // Last Sent date + status (Not Connected/Switched Off/etc) for a
+    // repeat one. Uses leadTag/lastStatus/lastCalledDate exactly as the
+    // backend already tracks them (Pending Leads sheet) — nothing here
+    // is guessed or invented.
+    const isRetryLead = (l.leadTag || '').indexOf('Retry') > -1;
+    const subLine = isRetryLead
+      ? `<span style="color:var(--orange,#c97a10);">🔁 Last Sent: ${l.lastCalledDate || '-'}${l.lastStatus ? ' · ' + l.lastStatus : ''}</span>`
+      : `<span style="color:var(--green);">🆕 Fresh</span>`;
+    html += `<tr style="${done ? 'opacity:0.5;' : ''}">` +
       `<td style="text-align:center;color:var(--text3);">${i + 1}</td>` +
-      `<td style="text-align:left;"><b>${l.name || 'Unknown'}</b>${l.isEvent ? ` <span class="kd-pill gold" style="font-size:9px;">🎉 ${l.eventType}</span>` : ''}<br><span style="font-size:11px;color:var(--text3);">${l.custType || '-'}</span></td>` +
+      `<td style="text-align:left;"><b>${l.name || 'Unknown'}</b>${l.isEvent ? ` <span class="kd-pill gold" style="font-size:9px;">🎉 ${l.eventType}</span>` : ''}<br><span style="font-size:11px;">${subLine}</span></td>` +
       `<td style="text-align:left;"><a href="tel:${l.phone}" style="color:var(--purple);font-weight:700;">${l.phone}</a><br><span style="font-size:11px;color:var(--text3);">${l.product || '-'}</span></td>` +
-      `<td style="text-align:center;"><button class="btn-primary" style="padding:8px 10px;font-size:12px;white-space:nowrap;" onclick='openLeadCallPanel(window.__empLeadsData[${JSON.stringify(l.phone)}])'>📞 Call &amp; Submit</button></td>` +
+      `<td style="text-align:center;">${done
+        ? `<span class="kd-pill green" style="font-size:10px;white-space:nowrap;">✅ Done</span>`
+        : `<button class="btn-primary" style="padding:8px 10px;font-size:12px;white-space:nowrap;" onclick='openLeadCallPanel(window.__empLeadsData[${JSON.stringify(l.phone)}])'>📞 Call &amp; Submit</button>`}</td>` +
       `</tr>`;
   });
   html += '</tbody></table></div>';
@@ -9350,13 +9842,25 @@ function openLeadCallPanel(lead) {
     </div>
 
     <div class="form-row"><label>Status *</label>
-      <select id="leadStatusSel">
+      <select id="leadStatusSel" class="uniform-select">
         <option value="">Choose...</option>
-        <option>Answered</option><option>Unanswered</option><option>Not Received</option>
-        <option>Not Connected</option><option>Interested</option><option>Converted</option>
-        <option>Will Visit</option><option>Busy</option><option>Repeated</option>
+        <option>Answered</option>
+        <!-- v-fix: Unanswered / Not Received / Switched Off all mean the
+             same thing in practice — customer wasn't actually reached —
+             so they're merged into one "Not Connected" status instead of
+             being separate choices that split the same underlying
+             outcome across three labels. Interested/Converted/Will
+             Visit/Busy are genuinely different outcomes and stay
+             separate. "Repeated" is removed entirely — it isn't an
+             actual calling outcome (nothing was learned from the call
+             that "Repeated" describes on its own), so it no longer
+             appears as a choice. -->
+        <option>Not Connected</option>
+        <option>Interested</option><option>Converted</option>
+        <option>Will Visit</option><option>Busy</option>
       </select>
     </div>
+    <div style="font-size:10.5px;color:var(--text3);margin-top:-8px;margin-bottom:8px;">"Not Connected" covers Unanswered, Not Received, and Switched Off too — no need to pick separately.</div>
     <div class="form-2col">
       <div class="form-row"><label>Calling Type</label>
         <select id="leadCallTypeSel"><option>Outbound</option></select>
@@ -9452,27 +9956,30 @@ async function submitLeadCall() {
     if (res && res.ok) {
       toast('✅ Call logged for ' + (__leadCallCurrent.name || __leadCallCurrent.phone), 'success');
       closeLeadCallPanel();
-      // Update the queue and the summary header purely from local state —
-      // no re-fetch of the whole day's leads. This is what keeps "Today's
-      // Leads" fast: only the ONE lead just submitted disappears from the
-      // list, instead of the entire list reloading (and delaying the next
-      // call) every single time someone submits.
-      // Compare phones as digits-only strings — the pending list can come
-      // back with phone as a number (Sheets auto-typed) while
-      // __leadCallCurrent.phone is a string (or vice-versa), and a strict
-      // !== on mismatched types/formatting silently fails to remove the
-      // row. That left the "submitted" lead still showing until the next
-      // full reload (e.g. navigating back into Today's Leads), which is
-      // what looked like the page "loading again" after every submit.
+      // v-fix (a submitted lead used to be REMOVED from the list
+      // entirely, right after submit — it should stay visible): now it
+      // stays, marked completed (greyed out, Call button disabled), so
+      // the employee can
+      // still see everything assigned today in one place, with correct
+      // Total/Completed/Pending counts. It only disappears once the
+      // WHOLE day's list refreshes for real (next day's fresh dispatch,
+      // ~10 AM — see automatedDispatchAll's trigger time), never mid-day
+      // just because it was submitted.
       const normPhone = p => String(p == null ? '' : p).replace(/\D/g, '');
       const submittedPhone = normPhone(__leadCallCurrent.phone);
-      __empPendingLeadsAll = __empPendingLeadsAll.filter(l => normPhone(l.phone) !== submittedPhone);
+      __empPendingLeadsAll.forEach(l => {
+        if (normPhone(l.phone) === submittedPhone) l.completedJustNow = true;
+      });
       if (window.__empLeadsData) {
         Object.keys(window.__empLeadsData).forEach(k => {
-          if (normPhone(k) === submittedPhone) delete window.__empLeadsData[k];
+          if (normPhone(k) === submittedPhone) window.__empLeadsData[k].completedJustNow = true;
         });
       }
       renderEmpLeadsPendingTable();
+      if (__empPendingSummary) {
+        __empPendingSummary.submitted = (__empPendingSummary.submitted || 0) + 1;
+        __empPendingSummary.pending = Math.max(0, (__empPendingSummary.pending || 0) - 1);
+      }
       if (__empLeadsSummary) {
         __empLeadsSummary.submitted = (__empLeadsSummary.submitted || 0) + 1;
         __empLeadsSummary.pending = Math.max(0, (__empLeadsSummary.pending || 0) - 1);
@@ -10333,8 +10840,16 @@ function loadStockChangeLog(who) {
 
 function dsrfSubmit(who) {
   const empName = dsrfEmpDisplayName(who);
-  const date = dsrfGv('dsrfBillDate-' + who), cust = dsrfGv('dsrfCust-' + who), mob = dsrfGv('dsrfMobile-' + who),
-        addr = dsrfGv('dsrfAddr-' + who), payStatus = dsrfGv('dsrfPayStatus-' + who);
+  const date = dsrfGv('dsrfBillDate-' + who), mob = dsrfGv('dsrfMobile-' + who),
+        payStatus = dsrfGv('dsrfPayStatus-' + who);
+  // v-fix (mandatory formatting — customer name/address must be
+  // uppercase in the actual saved data, not just via CSS): converted
+  // right here at the point of collection, so it's what actually gets
+  // written to the sheet — every DSR entry, table, report, and search
+  // result downstream sees it uppercase because it genuinely IS
+  // uppercase, not because a stylesheet is hiding the real casing.
+  const cust = (dsrfGv('dsrfCust-' + who) || '').toUpperCase();
+  const addr = (dsrfGv('dsrfAddr-' + who) || '').toUpperCase();
 
   if (!empName) { toast('Employee not identified — please log in again', 'error'); return; }
   if (!date || !cust || !mob || !addr) { toast('Please fill all Bill Details!', 'error'); return; }
@@ -10496,63 +11011,6 @@ function dsrfConfirmSubmit(who, evt) {
     });
 }
 
-function loadLoyaltyDashboard(who) {
-  const prefix = who === 'emp' ? 'Emp' : 'Admin';
-  const content = document.getElementById('loy' + prefix + 'DashContent');
-  content.innerHTML = '<div class="loading"><span class="spinner"></span>Loading...</div>';
-
-  const role = who === 'admin' ? 'ADMIN' : 'EMP';
-  const reqParams = { page: 'loyaltyDashboardAPI', role: role };
-  if (who === 'emp') reqParams.empName = state.empName;
-
-  jsonpReliable(reqParams)
-    .then(res => {
-      if (!res || !res.ok) { content.innerHTML = '<div class="empty-state"><p>' + ((res&&res.error)||'Failed to load') + '</p><button class=\"btn-secondary\" style=\"margin-top:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:36px;\" onclick=\"loadLoyaltyDashboard('" + who + "')\" title=\"Retry\">🔄</button></div>'; return; }
-      const k = res.kpi;
-
-      let html = `<div class="card">
-        <div class="card-title">📈 ${res.isAdmin ? 'Store-Wide Overview' : 'My Overview'}</div>
-        <div class="stat-tile-row">
-          <div class="stat-tile" style="background:var(--purple-bg);border-color:var(--purple);"><div class="stat-tile-val" style="color:var(--purple)">${k.totalCards}</div><div class="stat-tile-lbl">Total Cards (All-Time)</div></div>
-          <div class="stat-tile" style="background:var(--green-bg);border-color:var(--green);"><div class="stat-tile-val" style="color:var(--green)">${k.approvedCards}</div><div class="stat-tile-lbl">Approved</div></div>
-          <div class="stat-tile" style="background:var(--orange-bg);border-color:var(--orange);"><div class="stat-tile-val" style="color:var(--orange)">${k.pendingCards}</div><div class="stat-tile-lbl">Pending</div></div>
-          <div class="stat-tile" style="background:var(--blue-bg);border-color:var(--blue);"><div class="stat-tile-val" style="color:var(--blue)">₹${fmtNum(k.pendingIncentive)}</div><div class="stat-tile-lbl">Pending Amount</div></div>
-        </div>
-        <div style="font-size:12px;color:var(--text2);margin-top:10px;">📆 This Month: <b>${k.thisMonthCards}</b> cards</div>
-      </div>`;
-
-      if (res.isAdmin) {
-        html += `<div class="card"><div class="card-title">🗂️ Employee-Wise Breakdown</div>
-          <div class="kd-table-wrap"><table class="kd-table"><thead><tr>
-            <th>Employee</th><th>Total</th><th>Approved</th><th>Pending</th><th>Pending ₹</th>
-          </tr></thead><tbody>`;
-        res.empRows.forEach(r => {
-          html += `<tr><td><b>${r.empName}</b></td><td>${r.totalCards}</td><td>${r.approved}</td><td>${r.pending}</td><td>₹${fmtNum(r.pendingAmount)}</td></tr>`;
-        });
-        html += `</tbody></table></div></div>`;
-      } else {
-        html += `<div class="card"><div class="card-title">🗂️ My Cards Summary</div>`;
-        res.empRows.forEach(r => {
-          html += `<div class="leave-card-date" style="margin-bottom:6px;">${r.empName}: <b>${r.totalCards}</b> cards · ✅ ${r.approved} · ⏳ ${r.pending} · ₹${fmtNum(r.pendingAmount)} pending</div>`;
-        });
-        html += `</div>`;
-      }
-
-      html += `<div class="card"><div class="card-title">📊 Monthly Trend (last 3 months)</div>
-        <div class="kd-table-wrap"><table class="kd-table"><thead><tr><th>Month</th><th>Cards</th></tr></thead><tbody>`;
-      res.monthlyTrend.forEach(m => {
-        html += `<tr><td>${m.label}</td><td><b>${m.count}</b></td></tr>`;
-      });
-      html += `</tbody></table></div></div>`;
-
-      html += `<button class="btn-loy-card" onclick="mailLoyaltyDashboard('${who}')">📧 Mail This Dashboard</button>`;
-
-      content.innerHTML = html;
-      window['__loyDashData_' + who] = res; // stashed for the Mail button
-    })
-    .catch(err => { content.innerHTML = '<div class="empty-state"><p>Failed: ' + err.message + '</p></div>'; });
-}
-
 function mailLoyaltyDashboard(who) {
   const res = window['__loyDashData_' + who];
   if (!res) { toast('Load the dashboard first', 'error'); return; }
@@ -10645,24 +11103,24 @@ function loadLoyaltyUpcomingApprovals() {
     .then(res => {
       if (!res || !res.ok) { content.innerHTML = '<div class="empty-state"><p>' + ((res&&res.error)||'Failed to load') + '</p><button class=\"btn-secondary\" style=\"margin-top:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:36px;\" onclick=\"loadLoyaltyUpcomingApprovals()\" title=\"Retry\">🔄</button></div>'; return; }
       if (res.rows.length === 0) { content.innerHTML = '<div class="empty-state"><span class="emoji">✅</span><p>No pending balances — everyone is fully paid up</p></div>'; return; }
-      let html = '';
+      let rowsHtml = '';
       res.rows.forEach(r => {
         const badge = r.readyForApproval
-          ? `<span class="pill" style="background:var(--green-bg);color:var(--green);">🔔 ${r.readySets} set(s) ready</span>`
-          : `<span class="pill" style="background:var(--orange-bg);color:var(--orange);">${r.cardsUntilNextSet} more for next set</span>`;
-        html += `<div class="card" style="padding:12px 14px;margin-bottom:8px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <div style="font-weight:700;font-size:13.5px;">${r.empName}</div>
-            ${badge}
-          </div>
-          <div style="font-size:12px;color:var(--text2);margin-top:6px;">
-            ⏳ Balance: <b>${r.balanceCards}</b> cards ${r.readyForApproval ? `· 💰 Ready Amount: <b>₹${fmtNum(r.readyAmount)}</b>` : ''}
-          </div>
-          <div style="font-size:12px;color:var(--text2);margin-top:4px;">Card Range: #${r.firstCard} → #${r.lastCard}</div>
-          <button class="btn-primary" style="width:100%;margin-top:10px;height:36px;font-size:12.5px;" onclick="openLoyaltyApprovalModal('${escJs(r.empName)}', ${r.balanceCards})">✅ Approve Cards</button>
-        </div>`;
+          ? `<span class="kd-pill green">🔔 ${r.readySets} set(s) ready${r.readyAmount ? ' · ₹' + fmtNum(r.readyAmount) : ''}</span>`
+          : `<span class="kd-pill gold">${r.cardsUntilNextSet} more for next set</span>`;
+        rowsHtml += `<tr>
+          <td class="loy-appr-name">${r.empName}</td>
+          <td style="text-align:center;">${r.balanceCards}</td>
+          <td style="text-align:center;">${r.firstCard}</td>
+          <td style="text-align:center;">${r.lastCard}</td>
+          <td><button class="loy-appr-link" onclick="openLoyaltyApprovalModal('${escJs(r.empName)}', ${r.balanceCards})">Approve Card</button></td>
+          <td>${badge}</td>
+        </tr>`;
       });
-      content.innerHTML = html;
+      content.innerHTML = `<div class="kd-table-wrap"><table class="kd-table">
+        <thead><tr><th>Employee Name</th><th>Balance Cards</th><th>First Card No.</th><th>Last Card No.</th><th>Approve Card</th><th>Status</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table></div>`;
     })
     .catch(err => { content.innerHTML = '<div class="empty-state"><p>Failed: ' + err.message + '</p></div>'; });
 }
@@ -11048,10 +11506,10 @@ function renderAdminDashboard() {
   // hid how many requests were actually still stuck with MIS vs. sitting
   // with the Store Manager.
   document.getElementById('adminStatsCard').innerHTML = sectionHeaderCardHtml('admin', [
-      { val: countsThisMonth.total, lbl: 'This Month', color: '#80c8ff' },
-      { val: countsThisMonth.pending, lbl: 'Pending', color: '#ffd080' },
-      { val: countsThisMonth.approved, lbl: 'Approved', color: '#80ffb0' },
-      { val: countsThisMonth.rejected, lbl: 'Rejected', color: '#ff8080' }
+      { val: counts.total, lbl: 'All-Time Total', color: '#80c8ff' },
+      { val: counts.approved, lbl: 'All-Time Approved', color: '#80ffb0' },
+      { val: counts.pending + counts.mis, lbl: 'Awaiting Action', color: '#ffd080' },
+      { val: Object.keys(deptMap).length, lbl: 'Depts Active (Mo.)', color: '#c0c0ff' }
     ]) + `
     <div class="card-title">📊 Overview (This Month)</div>
     <div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
@@ -11405,6 +11863,378 @@ function printCurrentView(title) {
 // ══════════════════════════════════════
 let empWiseBalanceCache = [];
 
+
+// ══════════════════════════════════════
+// NEW ADMIN DASHBOARD — built from scratch (see empDashboardAPI /
+// adminDashboardAPI in the backend for why the old one is gone, not
+// fixed). Loads ONLY when this page is actually opened — never
+// auto-triggered from the Section Page. Every box renders from
+// whatever came back; a section with ok:false just shows "Tap to
+// open" instead of numbers, and a totally failed fetch shows a clear
+// Retry button — it can never sit on a spinner forever.
+// ══════════════════════════════════════
+// ══════════════════════════════════════
+// NEW EMPLOYEE DASHBOARD — own data only. Same safe pattern as the
+// admin dashboard: loads only when opened, clear Retry on failure,
+// never spins forever.
+// ══════════════════════════════════════
+function dhDestroyGauges(prefix) {
+  Object.keys(window).forEach(() => {}); // no-op, kept for symmetry
+  (window.__dhGauges = window.__dhGauges || {});
+  Object.keys(window.__dhGauges).filter(k => k.indexOf(prefix) === 0).forEach(k => {
+    try { window.__dhGauges[k].destroy(); } catch(e) {}
+    delete window.__dhGauges[k];
+  });
+}
+function dhMakeGauge(canvasId, pct, color) {
+  const el = document.getElementById(canvasId);
+  if (!el || typeof Chart === 'undefined') return;
+  const p = Math.max(0, Math.min(100, Number(pct) || 0));
+  window.__dhGauges = window.__dhGauges || {};
+  window.__dhGauges[canvasId] = new Chart(el, {
+    type: 'doughnut',
+    data: { datasets: [{ data: [p, 100 - p], backgroundColor: [color, '#eee4f8'], borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '75%', circumference: 180, rotation: 270,
+      plugins: { legend: { display: false }, tooltip: { enabled: false } } }
+  });
+}
+
+// Small labelled donut — used by the Dashboard Hub's Leave breakdown
+// (Approved/Pending/Rejected/Absent/SM Pending, this month).
+function dhMakeDonut(canvasId, labels, data, colors) {
+  const el = document.getElementById(canvasId);
+  if (!el || typeof Chart === 'undefined') return;
+  window.__dhGauges = window.__dhGauges || {};
+  window.__dhGauges[canvasId] = new Chart(el, {
+    type: 'doughnut',
+    data: { labels: labels, datasets: [{ data: data, backgroundColor: colors, borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '60%',
+      plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 10 } } }, tooltip: { enabled: true } } }
+  });
+}
+
+// KPI-style summary card: colored left accent, icon, label, big value, sub-line.
+// bad=true (module has no data yet) shows a quiet "Tap to open" instead of stats,
+// same fallback behaviour as before — nothing here is invented if the API sends nothing.
+function dhKpiCard(opts) {
+  const bad = !opts.data || opts.data.ok === false;
+  return `<div class="dh-kpi-card" style="--dh-accent:${opts.accent}" onclick="${opts.onclick}">
+    <div class="dh-kpi-label">${opts.icon} ${opts.title}</div>
+    ${bad
+      ? '<div class="dh-kpi-sub" style="margin-top:6px;">Tap to open</div>'
+      : `<div class="dh-kpi-val">${opts.value}</div><div class="dh-kpi-sub">${opts.sub || ''}</div>`}
+  </div>`;
+}
+
+async function loadEmpDashboardHub() {
+  const body = document.getElementById('empDashHubBody');
+  body.innerHTML = '<div class="loading"><span class="spinner"></span>Loading dashboard...</div>';
+  let res;
+  try {
+    res = await jsonpReliable({ page: 'empDashboardJSON', empId: state.empId, empName: state.empName, empEmail: state.empEmail });
+  } catch (e) {
+    body.innerHTML = '<div class="empty-state"><p>Could not load your dashboard.</p><button class="btn-secondary" style="margin-top:8px;padding:8px 16px;border-radius:20px;" onclick="loadEmpDashboardHub()">🔄 Retry</button></div>';
+    return;
+  }
+  if (!res || !res.ok) {
+    body.innerHTML = '<div class="empty-state"><p>' + ((res && res.error) || 'Failed to load your dashboard.') + '</p><button class="btn-secondary" style="margin-top:8px;padding:8px 16px;border-radius:20px;" onclick="loadEmpDashboardHub()">🔄 Retry</button></div>';
+    return;
+  }
+  const d = res.data || {};
+
+  const lv = d.leave, dr = d.dsr, kp = d.kpi, ly = d.loyalty, ga = d.goldenAura;
+
+  let html = '<div class="dh-kpi-grid">';
+  html += dhKpiCard({ icon: '🏖️', title: 'My Leave', accent: 'var(--purple)', onclick: "showEmpPage('overview')", data: lv,
+    value: lv && lv.ok ? (lv.balance && lv.balance.balance != null ? lv.balance.balance : (lv.thisMonth.count + '')) : '',
+    sub: lv && lv.ok ? `${lv.today ? lv.today.status : 'Not on leave today'} · Pending ${lv.pendingCount}` : '' });
+
+  html += dhKpiCard({ icon: '🧾', title: 'My DSR', accent: '#1a5fa8', onclick: "showEmpPage('dsr')", data: dr,
+    value: dr && dr.ok ? dr.today.entries : '',
+    sub: dr && dr.ok ? `Today · ${dr.thisMonth.entries} this month` : '' });
+
+  html += dhKpiCard({ icon: '📊', title: 'My KPI', accent: '#1a7a4f', onclick: "showEmpPage('kpi')", data: kp && kp.thisMonth ? kp : null,
+    value: kp && kp.ok && kp.thisMonth ? kp.thisMonth.score : '',
+    sub: kp && kp.ok && kp.thisMonth ? `Grade ${kp.thisMonth.grade} this month` : '' });
+
+  html += dhKpiCard({ icon: '💳', title: 'My Loyalty Cards', accent: 'var(--gold)', onclick: "showEmpPage('loyalty')", data: ly,
+    value: ly && ly.ok ? ly.thisMonth.cardsApproved : '',
+    sub: ly && ly.ok ? `This month · ${ly.total.cardsApproved} total` : '' });
+
+  html += dhKpiCard({ icon: '🥇', title: 'My Golden Plan', accent: '#d6389a', onclick: "showEmpPage('golden-aura')", data: ga,
+    value: ga && ga.ok ? ga.thisMonth.enrollments : '',
+    sub: ga && ga.ok ? `This month · ${ga.total.enrollments} total` : '' });
+  html += '</div>';
+
+  // Gauge — KPI score this month (only rendered when the API actually sent a score;
+  // nothing is fabricated when kp is missing/not ok).
+  if (kp && kp.ok && kp.thisMonth && kp.thisMonth.score != null) {
+    html += `<div class="dh-panel" onclick="showEmpPage('kpi')">
+      <div class="dh-panel-title">📈 KPI Score — This Month</div>
+      <div class="dh-gauge-wrap"><canvas id="dhEmpKpiGauge"></canvas>
+        <div class="dh-gauge-label"><div class="num">${kp.thisMonth.score}</div><div class="sub">Grade ${kp.thisMonth.grade || '—'}</div></div>
+      </div>
+    </div>`;
+  }
+
+  body.innerHTML = html;
+  dhDestroyGauges('dhEmp');
+  if (kp && kp.ok && kp.thisMonth && kp.thisMonth.score != null) {
+    dhMakeGauge('dhEmpKpiGauge', kp.thisMonth.score, '#6b21a8');
+  }
+}
+
+async function loadAdminDashboardHub() {
+  const body = document.getElementById('adminDashHubBody');
+  body.innerHTML = '<div class="loading"><span class="spinner"></span>Loading dashboard...</div>';
+  let res;
+  try {
+    res = await jsonpReliable({ page: 'adminDashboardJSON' });
+  } catch (e) {
+    body.innerHTML = '<div class="empty-state"><p>Could not load the dashboard.</p><button class="btn-secondary" style="margin-top:8px;padding:8px 16px;border-radius:20px;" onclick="loadAdminDashboardHub()">🔄 Retry</button></div>';
+    return;
+  }
+  if (!res || !res.ok) {
+    body.innerHTML = '<div class="empty-state"><p>' + ((res && res.error) || 'Failed to load dashboard.') + '</p><button class="btn-secondary" style="margin-top:8px;padding:8px 16px;border-radius:20px;" onclick="loadAdminDashboardHub()">🔄 Retry</button></div>';
+    return;
+  }
+  const d = res.data || {};
+  const lv = d.leave, ld = d.leads, kp = d.kpi, dr = d.dsr, ly = d.loyalty, ga = d.goldenAura, st = d.stock, wk = d.walkin;
+
+  let html = '';
+
+  // Alerts — unchanged behaviour, just restyled to match the new panel look
+  const alerts = d.alerts || [];
+  if (alerts.length) {
+    html += `<div class="dh-alert-card">
+      <div class="dh-alert-inner">
+        <div style="font-size:13px;font-weight:800;color:#fff;margin-bottom:8px;">🔔 Needs Action (${alerts.length})</div>
+        ${alerts.map(a => `<div style="font-size:12px;color:#fff;padding:6px 0;border-top:1px solid rgba(255,255,255,.25);cursor:pointer;" onclick="showAdminPage('${a.page}')">${a.icon} ${a.text} →</div>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  // KPI summary cards — 2-col on mobile / 4-col on desktop (see @media rule), colored accent per module, tap to drill into that module
+  html += '<div class="dh-kpi-grid">';
+  html += dhKpiCard({ icon: '🏖️', title: 'Leave', accent: 'var(--purple)', onclick: "showAdminPage('dashboard')", data: lv,
+    value: lv && lv.ok ? lv.today.onLeave.length : '',
+    sub: lv && lv.ok ? `On leave today · ${lv.today.pendingCount} pending` : '' });
+
+  // Leads (CRM) tile — untouched: still reads d.leads exactly as before,
+  // still falls back to "Tap to open" since that module isn't part of
+  // this Dashboard update.
+  html += dhKpiCard({ icon: '👥', title: 'Leads (CRM)', accent: '#c97a10', onclick: "showAdminPage('leads')", data: ld,
+    value: ld && ld.ok ? ld.today.assigned : '',
+    sub: ld && ld.ok ? `Assigned today${ld.topPerformer ? ' · 🏆 ' + ld.topPerformer.employee : ''}` : '' });
+
+  html += dhKpiCard({ icon: '📊', title: 'KPI', accent: '#1a7a4f', onclick: "showAdminPage('kpi')", data: kp && kp.thisMonth && kp.thisMonth.topper ? kp : null,
+    value: kp && kp.ok && kp.thisMonth && kp.thisMonth.topper ? kp.thisMonth.topper.overallScore : '',
+    sub: kp && kp.ok && kp.thisMonth && kp.thisMonth.topper ? `Topper: ${kp.thisMonth.topper.employee}` : '' });
+
+  html += dhKpiCard({ icon: '🧾', title: 'DSR', accent: '#1a5fa8', onclick: "showAdminPage('dsr')", data: dr,
+    value: dr && dr.ok ? dr.today.entries : '',
+    sub: dr && dr.ok ? `Today · ${dr.thisMonth.entries} this month` : '' });
+
+  html += dhKpiCard({ icon: '💳', title: 'Loyalty Card', accent: 'var(--gold)', onclick: "showAdminPage('loyalty')", data: ly,
+    value: ly && ly.ok ? ly.today.cardsApproved : '',
+    sub: ly && ly.ok ? `Today · ${ly.thisMonth.cardsApproved} this month` : '' });
+
+  html += dhKpiCard({ icon: '🥇', title: 'Golden Plan', accent: '#d6389a', onclick: "showAdminPage('golden-aura')", data: ga,
+    value: ga && ga.ok ? ga.today.enrollments : '',
+    sub: ga && ga.ok ? `Today · ${ga.thisMonth.enrollments} this month` : '' });
+
+  html += dhKpiCard({ icon: '🚶', title: 'Walk-ins', accent: '#0e9488', onclick: "showAdminPage('kpi')", data: wk,
+    value: wk && wk.ok ? wk.today.walkins : '',
+    sub: wk && wk.ok ? `Today · ${wk.yesterday.walkins} yesterday` : '' });
+
+  html += dhKpiCard({ icon: '📝', title: 'Checklist', accent: '#6b21a8', onclick: "showAdminPage('stock')", data: st,
+    value: st && st.ok && st.today ? (st.today['SUBMITTED'] != null ? st.today['SUBMITTED'] : '') : '',
+    sub: st && st.ok ? 'Today · tap for detail' : '' });
+  html += '</div>';
+
+  // ── Detail panels — one per module, arranged in dh-panels-grid so
+  // desktop can lay them out 2-up while mobile just stacks them. ──
+  html += '<div class="dh-panels-grid">';
+
+  // Leave — 6-stat grid (Total/Pending/Approved/Rejected/Absent/SM
+  // Pending, this month) + donut breakdown.
+  if (lv && lv.ok && lv.thisMonth) {
+    const cm = lv.thisMonth;
+    html += `<div class="dh-panel dh-panel-wide" onclick="showAdminPage('dashboard')">
+      <div class="dh-panel-title">🏖️ Leave — This Month</div>
+      <div class="dh-stat-grid6">
+        <div class="dh-stat-box2"><div class="v" style="color:#1a5fa8">${cm.total}</div><div class="l">Total</div></div>
+        <div class="dh-stat-box2"><div class="v" style="color:#c97a10">${cm.pending}</div><div class="l">Pending</div></div>
+        <div class="dh-stat-box2"><div class="v" style="color:#1a7a4f">${cm.approved}</div><div class="l">Approved</div></div>
+        <div class="dh-stat-box2"><div class="v" style="color:#dc2626">${cm.rejected}</div><div class="l">Rejected</div></div>
+        <div class="dh-stat-box2"><div class="v" style="color:#6b21a8">${cm.absent}</div><div class="l">Absent</div></div>
+        <div class="dh-stat-box2"><div class="v" style="color:#d4a843">${cm.smPending}</div><div class="l">SM Pending</div></div>
+      </div>
+      <div class="dh-chart-wrap" onclick="event.stopPropagation()"><canvas id="dhAdminLeaveDonut"></canvas></div>
+    </div>`;
+  }
+
+  // Loyalty Card — today/month/total + leaderboard + incentive history + upcoming incentive
+  if (ly && ly.ok) {
+    const lb = ly.leaderboard || [];
+    const hist = (ly.incentiveHistory && ly.incentiveHistory.recent) || [];
+    const up = ly.upcomingIncentive || { total: 0, byEmployee: [] };
+    html += `<div class="dh-panel dh-panel-wide" onclick="showAdminPage('loyalty')">
+      <div class="dh-panel-title">💳 Loyalty Card</div>
+      <div class="dh-stat-grid6" style="grid-template-columns:repeat(3,1fr)">
+        <div class="dh-stat-box2"><div class="v" style="color:var(--gold-dark,#B8860B)">${ly.today.cardsApproved}</div><div class="l">Today</div></div>
+        <div class="dh-stat-box2"><div class="v" style="color:var(--gold-dark,#B8860B)">${ly.thisMonth.cardsApproved}</div><div class="l">This Month</div></div>
+        <div class="dh-stat-box2"><div class="v" style="color:var(--gold-dark,#B8860B)">${ly.total.cardsApproved}</div><div class="l">Total</div></div>
+      </div>
+      <div class="dh-subhead">🏆 Leaderboard (All-Time)</div>
+      ${lb.length ? lb.map(r => `<div class="dh-mini-row"><span class="dh-mini-name">${['🥇','🥈','🥉'][r.rank-1] || ('#'+r.rank)} ${r.employee}</span><span class="dh-mini-val">${r.cardsIssued} (${r.pctOfTotal})</span></div>`).join('') : '<div class="dh-empty-mini">No cards yet.</div>'}
+      <div class="dh-subhead">💰 Incentive History — Recent (Total Paid: ₹${(ly.incentiveHistory && ly.incentiveHistory.totalPaid) || 0})</div>
+      ${hist.length ? hist.map(r => `<div class="dh-mini-row"><span class="dh-mini-name">${r.empName} <span style="color:var(--text3);font-weight:500;">· ${r.date}</span></span><span class="dh-mini-val">₹${r.amount}</span></div>`).join('') : '<div class="dh-empty-mini">No payments recorded yet.</div>'}
+      <div class="dh-subhead">⏳ Upcoming Incentive — Pending (Total: ₹${up.total})</div>
+      ${(up.byEmployee||[]).length ? up.byEmployee.map(r => `<div class="dh-mini-row"><span class="dh-mini-name">${r.employee}</span><span class="dh-mini-val">₹${r.pendingIncentive}</span></div>`).join('') : '<div class="dh-empty-mini">Nothing pending.</div>'}
+    </div>`;
+  }
+
+  // Golden Plan — today/month/total + topper + plan-type split
+  if (ga && ga.ok) {
+    const byType = ga.byPlanType || {};
+    html += `<div class="dh-panel" onclick="showAdminPage('golden-aura')">
+      <div class="dh-panel-title">🥇 Golden Plan</div>
+      <div class="dh-stat-grid6" style="grid-template-columns:repeat(3,1fr)">
+        <div class="dh-stat-box2"><div class="v" style="color:#d6389a">${ga.today.enrollments}</div><div class="l">Today</div></div>
+        <div class="dh-stat-box2"><div class="v" style="color:#d6389a">${ga.thisMonth.enrollments}</div><div class="l">This Month</div></div>
+        <div class="dh-stat-box2"><div class="v" style="color:#d6389a">${ga.total.enrollments}</div><div class="l">Total</div></div>
+      </div>
+      <div class="dh-subhead">🏆 Topper (This Month)</div>
+      <div class="dh-mini-row">${ga.topper ? `<span class="dh-mini-name">${ga.topper.employee}</span><span class="dh-mini-val">${ga.topper.enrollments} plan(s)</span>` : '<span class="dh-empty-mini">No enrollments this month yet.</span>'}</div>
+      <div class="dh-subhead">📋 Plan Type Split</div>
+      ${Object.keys(byType).length ? Object.keys(byType).map(k => `<div class="dh-mini-row"><span class="dh-mini-name">${k}</span><span class="dh-mini-val">${byType[k]}</span></div>`).join('') : '<div class="dh-empty-mini">No data.</div>'}
+    </div>`;
+  }
+
+  // KPI — gauge (topper score + conversion%) + Last Month's Employee of the Month
+  if (kp && kp.ok && kp.thisMonth && kp.thisMonth.topper) {
+    const t = kp.thisMonth.topper;
+    html += `<div class="dh-panel" onclick="showAdminPage('kpi')">
+      <div class="dh-panel-title">📈 KPI Score — This Month's Topper</div>
+      <div class="dh-gauge-wrap" onclick="event.stopPropagation()"><canvas id="dhAdminKpiGauge"></canvas>
+        <div class="dh-gauge-label"><div class="num">${t.overallScore}</div><div class="sub">${t.employee}</div></div>
+      </div>
+      ${t.conversionPct != null ? `<div class="dh-mini-row" style="border-top:none;justify-content:center;gap:6px;"><span class="dh-mini-name">Conversion %</span><span class="dh-mini-val">${t.conversionPct}</span></div>` : ''}
+    </div>`;
+  }
+  if (kp && kp.ok && kp.lastMonthEOM) {
+    const eom = kp.lastMonthEOM;
+    html += `<div class="dh-panel" onclick="showAdminPage('kpi')">
+      <div class="dh-panel-title">🏅 Employee of the Month — Last Month</div>
+      ${eom.hasWinner ? `<div class="dh-mini-row" style="border-top:none;"><span class="dh-mini-name">${eom.name}</span><span class="dh-mini-val">${eom.score}</span></div><div class="dh-kpi-sub">${eom.monthTitle||''}</div>` : `<div class="dh-empty-mini">No winner declared for last month${eom.monthTitle ? ' ('+eom.monthTitle+')' : ''}.</div>`}
+    </div>`;
+  }
+
+  // Top performers — unchanged data, restyled as a ranked list
+  if (kp && kp.ok && kp.thisMonth.top3 && kp.thisMonth.top3.length) {
+    html += `<div class="dh-panel dh-panel-wide" onclick="showAdminPage('kpi')">
+      <div class="dh-panel-title">🏆 Top Performers — KPI This Month</div>
+      ${kp.thisMonth.top3.map((r, i) => `<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:7px 0;border-top:${i===0?'none':'1px solid var(--border)'};"><span>${['🥇','🥈','🥉'][i] || (i+1)+'.'} ${r.employee}</span><span style="font-weight:800;color:var(--purple);">${r.overallScore}</span></div>`).join('')}
+    </div>`;
+  }
+
+  // DSR — today entries / till-date total, missing-today & yesterday-pending name lists
+  if (dr && dr.ok) {
+    const missToday = (dr.today && dr.today.missing) || [];
+    const missYest = dr.yesterdayPending || [];
+    html += `<div class="dh-panel dh-panel-wide" onclick="showAdminPage('dsr')">
+      <div class="dh-panel-title">🧾 DSR</div>
+      <div class="dh-stat-grid6" style="grid-template-columns:repeat(4,1fr)">
+        <div class="dh-stat-box2"><div class="v" style="color:#1a5fa8">${dr.today.entries}</div><div class="l">Today Entries</div></div>
+        <div class="dh-stat-box2"><div class="v" style="color:#1a5fa8">${dr.tillDateTotal}</div><div class="l">Till-Date Total</div></div>
+        <div class="dh-stat-box2"><div class="v" style="color:${missToday.length?'#dc2626':'#1a7a4f'}">${missToday.length}</div><div class="l">Missing Today</div></div>
+        <div class="dh-stat-box2"><div class="v" style="color:${missYest.length?'#dc2626':'#1a7a4f'}">${missYest.length}</div><div class="l">Yesterday Pending</div></div>
+      </div>
+      <div class="dh-subhead">⚠️ Missing Today</div>
+      <div class="dh-name-chip-row">${missToday.length ? missToday.map(n => `<span class="dh-name-chip">${n}</span>`).join('') : '<span class="dh-name-chip ok">✅ All entered</span>'}</div>
+      <div class="dh-subhead">⏮️ Yesterday — Still Pending</div>
+      <div class="dh-name-chip-row">${missYest.length ? missYest.map(n => `<span class="dh-name-chip">${n}</span>`).join('') : '<span class="dh-name-chip ok">✅ None pending</span>'}</div>
+    </div>`;
+  }
+
+  // Walk-in Track — Today vs Yesterday side-by-side + highest-deal employee (not a standalone module page, so this panel isn't clickable)
+  if (wk && wk.ok) {
+    html += `<div class="dh-panel dh-panel-wide">
+      <div class="dh-panel-title">🚶 Walk-in Track (Customer Footfall)</div>
+      <div class="dh-split2">
+        <div class="dh-split-box"><div class="t">Today</div>
+          <div class="row"><span>Walk-ins</span><b>${wk.today.walkins}</b></div>
+          <div class="row"><span>Deals</span><b>${wk.today.deals}</b></div>
+          <div class="row"><span>Purchased</span><b>${wk.today.purchased}</b></div>
+          <div class="row"><span>Non-Purchased</span><b>${wk.today.nonPurchased}</b></div>
+        </div>
+        <div class="dh-split-box"><div class="t">Yesterday</div>
+          <div class="row"><span>Walk-ins</span><b>${wk.yesterday.walkins}</b></div>
+          <div class="row"><span>Deals</span><b>${wk.yesterday.deals}</b></div>
+          <div class="row"><span>Purchased</span><b>${wk.yesterday.purchased}</b></div>
+          <div class="row"><span>Non-Purchased</span><b>${wk.yesterday.nonPurchased}</b></div>
+        </div>
+      </div>
+      <div class="dh-subhead">🏆 Highest Deals (Today + Yesterday)</div>
+      <div class="dh-mini-row" style="border-top:none;">${wk.highestDealEmployee ? `<span class="dh-mini-name">${wk.highestDealEmployee.employee}</span><span class="dh-mini-val">${wk.highestDealEmployee.deals} deal(s)</span>` : '<span class="dh-empty-mini">No deals recorded.</span>'}</div>
+      <div class="dh-kpi-sub" style="margin-top:6px;">Total Deals (Today+Yesterday): <b>${wk.combined.deals}</b> &nbsp;·&nbsp; Total Purchase: <b>${wk.combined.purchased}</b> &nbsp;·&nbsp; Total Non-Purchase: <b>${wk.combined.nonPurchased}</b></div>
+    </div>`;
+  }
+
+  // Stock Checklist — health stats + duty roster (assigned/done-not-done) + today's Opening/Closing, Retail & Wholesale shown separately
+  if (st) {
+    const stKeys = st.ok && st.today ? Object.keys(st.today) : [];
+    const duty = st.duty || { Retail: [], Wholesale: [] };
+    const dutyChip = e => `<span class="dh-name-chip ${e.today ? 'ok' : ''}">${e.employee}${e.today ? ' · ' + e.today : ' · Pending'}</span>`;
+    const slotLine = (label, slot) => `<div class="row"><span>${label}</span><b>${slot ? (slot.emp + ' · ' + slot.time) : '—'}</b></div>`;
+    html += `<div class="dh-panel dh-panel-wide" onclick="showAdminPage('stock')">
+      <div class="dh-panel-title">📝 Stock Checklist — Today</div>
+      ${stKeys.length ? `<div class="dh-kpi-sub" style="font-size:12px;">${stKeys.slice(0,4).map(k => k + ': ' + st.today[k]).join(' &nbsp;·&nbsp; ')}</div>` : '<div class="dh-kpi-sub">Tap to open</div>'}
+      <div class="dh-subhead">👤 Duty — Retail (Done / Not Done)</div>
+      <div class="dh-name-chip-row">${(duty.Retail||[]).length ? duty.Retail.map(dutyChip).join('') : '<span class="dh-empty-mini">No duty assigned today.</span>'}</div>
+      <div class="dh-subhead">👤 Duty — Wholesale (Done / Not Done)</div>
+      <div class="dh-name-chip-row">${(duty.Wholesale||[]).length ? duty.Wholesale.map(dutyChip).join('') : '<span class="dh-empty-mini">No duty assigned today.</span>'}</div>
+      <div class="dh-split2" onclick="event.stopPropagation()">
+        <div class="dh-split-box"><div class="t">Retail — Today</div>
+          ${slotLine('Opening', st.retail && st.retail.opening)}
+          ${slotLine('Closing', st.retail && st.retail.closing)}
+        </div>
+        <div class="dh-split-box"><div class="t">Wholesale — Today</div>
+          ${slotLine('Opening', st.wholesale && st.wholesale.opening)}
+          ${slotLine('Closing', st.wholesale && st.wholesale.closing)}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  html += '</div>'; // /dh-panels-grid
+
+  // Quick-access shortcuts — same modules as the section page, one tap away
+  html += `<div class="dh-quick-row">
+    <div class="dh-quick-item" onclick="showAdminPage('dashboard')"><span class="qi">🏖️</span>Leave</div>
+    <div class="dh-quick-item" onclick="showAdminPage('leads')"><span class="qi">👥</span>Leads</div>
+    <div class="dh-quick-item" onclick="showAdminPage('stock')"><span class="qi">📝</span>Checklist</div>
+    <div class="dh-quick-item" onclick="showAdminPage('loyalty')"><span class="qi">💳</span>Loyalty</div>
+    <div class="dh-quick-item" onclick="showAdminPage('golden-aura')"><span class="qi">🥇</span>Golden Plan</div>
+    <div class="dh-quick-item" onclick="showAdminPage('dsr')"><span class="qi">🧾</span>DSR</div>
+    <div class="dh-quick-item" onclick="showAdminPage('kpi')"><span class="qi">📊</span>KPI</div>
+  </div>`;
+
+  body.innerHTML = html;
+  dhDestroyGauges('dhAdmin');
+  if (kp && kp.ok && kp.thisMonth && kp.thisMonth.topper) {
+    dhMakeGauge('dhAdminKpiGauge', kp.thisMonth.topper.overallScore, '#d4a843');
+  }
+  if (lv && lv.ok && lv.thisMonth) {
+    const cm = lv.thisMonth;
+    dhMakeDonut('dhAdminLeaveDonut',
+      ['Approved', 'Pending', 'Rejected', 'Absent', 'SM Pending'],
+      [cm.approved, cm.pending, cm.rejected, cm.absent, cm.smPending],
+      ['#1a7a4f', '#c97a10', '#dc2626', '#6b21a8', '#d4a843']);
+  }
+}
+
 async function loadEmployeeWisePage() {
   const sel = document.getElementById('empWiseSelect');
   if (sel.options.length <= 1) {
@@ -11452,8 +12282,10 @@ function renderEmployeeWiseProfile() {
   if (exportBtns) exportBtns.style.display = 'none';
 
   const bal = empWiseBalanceCache.find(b => b.empId === empId);
-  const empLeaves = (state.allLeaves || []).filter(l => l.empId === empId)
-    .sort((a,b) => (b.startDate||'').localeCompare(a.startDate||''));
+  // v-fix (Employee Wise Leave order): no longer re-sorted by date —
+  // shows in the same order the leaves come from the sheet itself, per
+  // explicit instruction (show it exactly as it comes from the sheet).
+  const empLeaves = (state.allLeaves || []).filter(l => l.empId === empId);
 
   const empName = bal ? bal.name : (empLeaves[0] ? empLeaves[0].name : empId);
   const quota = bal ? bal.quota : 3;
@@ -11513,8 +12345,8 @@ function renderEmployeeWiseProfile() {
   const statusFiltered = (!state.empWiseStatus || state.empWiseStatus === 'all')
     ? explodedHistory
     : explodedHistory.filter(l => l.status === state.empWiseStatus);
-  const filteredHistory = filterLeavesByScopeAndTime(statusFiltered, state.empWiseScope || 'all', state.empWiseTime || 'all')
-    .sort((a,b) => (b.displayDate||'').localeCompare(a.displayDate||''));
+  // v-fix (Employee Wise Leave order): no re-sort here either — natural order.
+  const filteredHistory = filterLeavesByScopeAndTime(statusFiltered, state.empWiseScope || 'all', state.empWiseTime || 'all');
 
   html += `<div class="card"><div class="card-title">📋 Leave History (${filteredHistory.length})</div>`;
   if (filteredHistory.length === 0) {
@@ -11533,9 +12365,32 @@ function adminLeaveCardHTML(l) {
   const startYMD = normalizeDateStr(l.startDate);
   const isTodayOrFuture = !startYMD || startYMD >= todayYMD();
   const roleUp = (state.adminRole || '').toUpperCase();
-  const isMisOrDirector = roleUp.indexOf('MIS') > -1;
+  const isMIS = roleUp.indexOf('MIS') > -1;
+  const isDirector = roleUp.indexOf('DIRECTOR') > -1;
+  const isSM = !!state.isStoreManager;
+  const isMisOrDirector = isMIS; // kept for Cancel/Modify below (Director never got these either — "MIS" is the only match roleUp.indexOf('MIS') has ever produced)
   const canCancel = isMisOrDirector; // Store Manager never gets Cancel
   const canModify = isMisOrDirector && isTodayOrFuture; // any status, today/future only
+
+  // v-fix (#9-14 — role/stage-based action buttons): previously ANY
+  // logged-in admin role saw Approve/Reject/Mark Absent on any card with
+  // status Pending or MIS_Approved, with zero regard for whose TURN it
+  // actually was — a Director browsing Employee Wise, or MIS looking at
+  // an SM-stage (MIS_Approved) card, would all see live action buttons
+  // they should never have. Now:
+  //   - MIS gets the buttons ONLY when status === 'Pending' (their own
+  //     stage — this leave hasn't been touched yet).
+  //   - Store Manager gets them ONLY when status === 'MIS_Approved'
+  //     (MIS already acted, now it's SM's turn) AND only for their own
+  //     department once one is configured (state.adminDepartment).
+  //   - Director, or any other role, NEVER gets these buttons — view
+  //     only, matching #12 exactly. The backend (adminActionAPI) already
+  //     independently re-checks role+stage on every action too, so this
+  //     is defense in depth, not the only guard.
+  const isMyTurnMIS = isMIS && l.status === 'Pending';
+  const isMySM = isSM && l.status === 'MIS_Approved' &&
+    (!state.adminDepartment || (l.department || '').trim().toLowerCase() === state.adminDepartment.trim().toLowerCase());
+  const showApprovalActions = !isDirector && (isMyTurnMIS || isMySM);
   const idSuffix = l.leaveId + (l.displayDate ? '_' + l.displayDate : '');
   const dateStr = l.displayDate
     ? fmtDMY(l.displayDate) + (l.dayTotal > 1 ? ` (Day ${l.dayIndex} of ${l.dayTotal})` : '')
@@ -11547,13 +12402,21 @@ function adminLeaveCardHTML(l) {
   window.__adminLeaveCache[l.leaveId] = l;
 
   let actions = `<button class="btn-sm btn-view" id="viewAdminBtn_${idSuffix}" onclick="openLeaveDetailModal('${escJs(l.leaveId)}', true)">👁 View</button>`;
-  if(isPending) {
+  if(showApprovalActions) {
     actions += `
       <button class="btn-sm btn-approve" id="apprBtn_${l.leaveId}" onclick="adminApprove(${l.row},'${escJs(l.leaveId)}','${escJs(l.empId)}')">✅ Approve</button>
       <button class="btn-sm btn-reject" id="rejBtn_${l.leaveId}" onclick="openAdminReject(${l.row},'${escJs(l.leaveId)}','${escJs(l.name)}')">❌ Reject</button>
       <button class="btn-sm btn-absent" id="absBtn_${l.leaveId}" onclick="openAdminAbsent(${l.row},'${escJs(l.leaveId)}','${escJs(l.name)}')">⚠️ Mark Absent</button>
     `;
-  } else if (isFinal && isTodayOrFuture && canCancel) {
+  } else if (isPending && !isDirector) {
+    // Still Pending/MIS_Approved, but NOT this role's turn — say so
+    // instead of just silently showing nothing (avoids "did my click not
+    // register?" confusion for SM looking at a not-yet-MIS-approved card,
+    // or MIS looking at one already at the SM stage).
+    const waitingOn = l.status === 'Pending' ? 'MIS' : 'Store Manager';
+    actions += `<span class="pill" style="background:var(--purple-bg);color:var(--purple-dark);">⏳ Awaiting ${waitingOn}</span>`;
+  }
+  if (isFinal && isTodayOrFuture && canCancel) {
     // Only Approved/Absent leaves are cancellable — a Rejected leave has
     // nothing to cancel, so that case is intentionally excluded here.
     actions += `<button class="btn-sm btn-cancel" id="cancelAdminBtn_${idSuffix}" onclick="adminCancel('${escJs(l.leaveId)}','${escJs(l.name)}')">🚫 Cancel</button>`;
@@ -11607,6 +12470,7 @@ function openAdminModifyModal(l) {
   document.getElementById('adminModifyStatus').value = '';
   document.getElementById('adminModifyReason').value = '';
   onAdminModifyStatusChange();
+  refreshAdminModifyConflicts();
   openModal('adminModifyModal');
 }
 
@@ -11697,8 +12561,19 @@ async function adminApprove(row, leaveId, empId) {
       if(res.ok) {
         toast('✅ ' + res.message, 'success');
         fadeOutLeaveCard(leaveId);
-        // Optimistic local removal so the Pending tab clears instantly
-        state.allLeaves = state.allLeaves.map(l => l.leaveId === leaveId ? Object.assign({}, l, { status: 'Approved' }) : l);
+        // v-fix (Note staying stale after Approve — same value shown
+        // even though Status correctly updates): this
+        // used to patch ONLY status in the local cache, leaving the OLD
+        // reason/Note value in place until a later background refresh
+        // happened to re-render and overwrite it — a real race, since
+        // the Leave Detail modal reads straight from this same cache
+        // (window.__adminLeaveCache), so reopening it right after
+        // Approve could show "APPROVED" next to a stale rejection note.
+        // Patching reason here too — with the EXACT same text the
+        // backend itself sets on approve — closes that race completely
+        // instead of hoping the background refresh wins in time.
+        const approveNote = 'Approved by ' + state.adminRole + ' (' + state.adminEmail + ') via Portal';
+        state.allLeaves = state.allLeaves.map(l => l.leaveId === leaveId ? Object.assign({}, l, { status: 'Approved', reason: approveNote }) : l);
         setTimeout(() => { renderPending(); renderAdminLeaves(); }, 280);
         loadAdminData(); // background refresh — NOT awaited, so a slow network can't hold the button lock hostage
       } else {
@@ -11745,7 +12620,14 @@ async function confirmReject() {
       if(res.ok) {
         toast('❌ ' + res.message, 'success');
         fadeOutLeaveCard(leaveId);
-        state.allLeaves = state.allLeaves.map(l => l.leaveId === leaveId ? Object.assign({}, l, { status: 'Rejected' }) : l);
+        // v-fix (same stale-Note race as Approve — see that comment):
+        // stageLabel mirrors the backend's own isMIS/isSM classification
+        // closely enough for this immediate local patch (the background
+        // refresh below corrects it fully either way).
+        const roleUpper = (state.adminRole || '').toUpperCase();
+        const stageLabel = roleUpper.indexOf('MIS') > -1 ? 'MIS' : (roleUpper.indexOf('STORE') > -1 || roleUpper.indexOf('MANAGER') > -1) ? 'Store Manager' : state.adminRole;
+        const rejectNote = '[Rejected by ' + stageLabel + '] ' + reason;
+        state.allLeaves = state.allLeaves.map(l => l.leaveId === leaveId ? Object.assign({}, l, { status: 'Rejected', reason: rejectNote }) : l);
         setTimeout(() => { renderPending(); renderAdminLeaves(); }, 280);
         loadAdminData(); // background — see adminApprove comment
       } else {
@@ -11786,7 +12668,14 @@ async function confirmAbsent() {
       if(res.ok) {
         toast('⚠️ ' + res.message, 'success');
         fadeOutLeaveCard(leaveId);
-        state.allLeaves = state.allLeaves.map(l => l.leaveId === leaveId ? Object.assign({}, l, { status: 'Absent' }) : l);
+        // v-fix (same stale-Note race as Approve/Reject — see comment
+        // there). The exact penalty-days figure the backend appends
+        // isn't reproduced here (that depends on Half/Full Day, not
+        // reliably known client-side at this point) — this is a close
+        // approximation good enough until the background refresh below
+        // lands the exact server text within ~1-2 seconds either way.
+        const absentNote = 'Absent: ' + reason + ' (Marked via Portal by ' + state.adminRole + ')';
+        state.allLeaves = state.allLeaves.map(l => l.leaveId === leaveId ? Object.assign({}, l, { status: 'Absent', reason: absentNote }) : l);
         setTimeout(() => { renderPending(); renderAdminLeaves(); }, 280);
         loadAdminData(); // background — see adminApprove comment
       } else {
@@ -11813,7 +12702,13 @@ async function adminCancel(leaveId, name) {
       const res = await jsonpWriteOnce({ page:'adminCancelAPI', leaveId, adminEmail: state.adminEmail, role: state.adminRole }, idem);
       if(res.ok) {
         toast('🚫 ' + res.message, 'success');
-        state.allLeaves = state.allLeaves.map(l => l.leaveId === leaveId ? Object.assign({}, l, { status: 'Cancelled' }) : l);
+        // v-fix (same stale-Note race as Approve/Reject/Absent — see
+        // comment on adminApprove). Timestamp is a close approximation
+        // of the server's own (same minute, same format) — the
+        // background refresh below lands the exact server text either way.
+        const cancelNote = 'Cancelled by Admin (' + state.adminEmail + ') via Portal on ' +
+          new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '');
+        state.allLeaves = state.allLeaves.map(l => l.leaveId === leaveId ? Object.assign({}, l, { status: 'Cancelled', reason: cancelNote }) : l);
         renderAdminLeaves();
         loadAdminData(); // background — see adminApprove comment
       } else {
