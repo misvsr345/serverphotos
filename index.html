@@ -1,4 +1,4 @@
-<!-- Build: 27-12-2026 16:20 IST -->
+<!-- Build: 27-12-2026 16:35 IST -->
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -40,7 +40,6 @@ button,.btn{font-size:15px;font-weight:700;padding:12px 14px;border:none;border-
   <label for="catSel">Photo Type</label>
   <select id="catSel"></select>
   <div id="sideBox" class="hide"><label for="sideSel">Front or Back</label><select id="sideSel"></select></div>
-  <div id="holderBox" class="hide"><label for="holderSel">Main or Nominee</label><select id="holderSel"></select></div>
   <input type="text" id="purpDesc" class="hide" placeholder="Describe the photo" maxlength="60">
   <div class="row" style="margin-top:14px"><button class="btn-gold" id="upBtn">🖼 Upload Image</button></div>
   <div id="srcRow" class="row hide">
@@ -142,20 +141,20 @@ $("empId").onkeydown = function(e){ if (e.key === "Enter") checkEmp(); };
 
 // Photo types: Aadhaar and PAN ask Front/Back first, then Main/Nominee. Customer Photo and Customer Signature ask Main/Nominee.
 var CATS = [
-  {v:"AADHAAR", t:"Aadhaar", side:true, holder:true},
-  {v:"CUSPHOTO", t:"Customer Photo", holder:true},
-  {v:"CUSSIG", t:"Customer Signature", holder:true},
+  {v:"AADHAAR", t:"Aadhaar", side:true},
+  {v:"CUSPHOTO", t:"Customer Photo"},
+  {v:"CUSSIG", t:"Customer Signature"},
   {v:"DSR", t:"DSR Photo"},
   {v:"OTH", t:"Other"},
-  {v:"PAN", t:"PAN Card", side:true, holder:true},
+  {v:"PAN", t:"PAN Card", side:true},
   {v:"CHK", t:"Stock Checklist Photo"},
   {v:"STK", t:"Stock Level Photo"}
 ];
 var CODES = {
-  AADHAAR: { Front: { Main: "ADF", Nominee: "NADF" }, Back: { Main: "ADB", Nominee: "NADB" } },
-  PAN: { Front: { Main: "PANF", Nominee: "NPANF" }, Back: { Main: "PANB", Nominee: "NPANB" } },
-  CUSPHOTO: { Main: "CUS", Nominee: "NCUS" },
-  CUSSIG: { Main: "SIG", Nominee: "NSIG" },
+  AADHAAR: { Front: "ADF", Back: "ADB" },
+  PAN: { Front: "PANF", Back: "PANB" },
+  CUSPHOTO: "CUS",
+  CUSSIG: "SIG",
   DSR: "DSR", CHK: "CHK", STK: "STK", OTH: "OTH"
 };
 function fillSel(sel, items, ph){
@@ -166,14 +165,11 @@ function catOf(c){ for (var i = 0; i < CATS.length; i++) if (CATS[i].v === c) re
 function buildSteps(){
   fillSel($("catSel"), CATS.slice().sort(function(a, b){ return a.t < b.t ? -1 : (a.t > b.t ? 1 : 0); }), "Select Photo Type");
   fillSel($("sideSel"), [{v:"Front", t:"Front"}, {v:"Back", t:"Back"}], "Select Front or Back");
-  fillSel($("holderSel"), [{v:"Main", t:"Main customer"}, {v:"Nominee", t:"Nominee customer"}], "Select Main or Nominee");
 }
 function updateSteps(){
   var cat = catOf($("catSel").value);
   var side = !!(cat && cat.side), hold = !!(cat && cat.holder);
-  var showHold = hold && (!side || !!$("sideSel").value);
   $("sideBox").classList.toggle("hide", !side);
-  $("holderBox").classList.toggle("hide", !showHold);
   $("purpDesc").classList.toggle("hide", !cat || cat.v !== "OTH");
 }
 // Returns the purpose code from the chosen steps, or "" if a step is still missing.
@@ -181,12 +177,10 @@ function purposeCode(){
   var cat = catOf($("catSel").value); if (!cat) return "";
   var node = CODES[cat.v];
   if (cat.side) { var s = $("sideSel").value; if (!s) return ""; node = node[s]; }
-  if (cat.holder) { var h = $("holderSel").value; if (!h) return ""; node = node[h]; }
   return typeof node === "string" ? node : "";
 }
-$("catSel").onchange = function(){ $("sideSel").value = ""; $("holderSel").value = ""; updateSteps(); };
-$("sideSel").onchange = function(){ $("holderSel").value = ""; updateSteps(); };
-$("holderSel").onchange = function(){ updateSteps(); };
+$("catSel").onchange = function(){ $("sideSel").value = ""; updateSteps(); };
+$("sideSel").onchange = function(){ updateSteps(); };
 buildSteps();
 $("upBtn").onclick = function(){
   if (!EMP) { msg("upMsg", "err", "Check your Employee ID first."); return; }
