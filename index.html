@@ -1,4 +1,4 @@
-<!-- Build: 27-12-2026 11:45 IST -->
+<!-- Build: 27-12-2026 12:00 IST -->
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -90,26 +90,57 @@ function jsonp(params){
   });
 }
 
-// Step 1: check Employee ID -> name + designation + purposes
+// Employee list is kept in the browser: lookups are instant; the list refreshes in the background.
+var EMP_MAP = {}, PURP_CACHE = [];
+function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function fillPurposes(list){
+  PURPOSES = (list || []).slice().sort(function(a, b){ return a.label < b.label ? -1 : (a.label > b.label ? 1 : 0); });
+  var sel = $("purpSel"), keep = sel.value;
+  sel.innerHTML = '<option value="">-- Select Purpose --</option>';
+  PURPOSES.forEach(function(p){ var o = document.createElement("option"); o.value = p.code; o.textContent = p.label; sel.appendChild(o); });
+  if (keep) sel.value = keep;
+}
+function applyAll(d){
+  if (!d || !d.list) return;
+  EMP_MAP = {};
+  d.list.forEach(function(x){ EMP_MAP[String(x.id).toLowerCase()] = x; });
+  if (d.purposes) PURP_CACHE = d.purposes;
+  if (EMP) { var again = EMP_MAP[String(EMP.empId).toLowerCase()]; if (!again) { EMP = null; $("upCard").classList.add("hide"); } }
+  fillPurposes(PURP_CACHE);
+}
+function loadAll(){
+  var cached = lsGet("vsrPhotoEmpAll");
+  if (cached) applyAll(cached);
+  jsonp({ page: "photoPageEmpAllAPI" }).then(function(r){
+    if (r && r.ok) { applyAll(r); lsSet("vsrPhotoEmpAll", r); }
+  }).catch(function(){});
+}
+function showEmp(x){
+  EMP = { empId: x.id, name: x.name, designation: x.designation };
+  $("empInfo").innerHTML = "<b>Name:</b> " + esc(x.name) + "<br><b>Designation:</b> " + esc(x.designation || "-") + "<br><b>Employee ID:</b> " + esc(x.id);
+  $("empInfo").classList.remove("hide"); msg("empMsg", "", "");
+  fillPurposes(PURP_CACHE);
+  $("upCard").classList.remove("hide");
+}
+// Step 1: Employee ID. Found in the saved list = instant; otherwise ask the server once.
 function checkEmp(){
   var id = $("empId").value.trim();
   if (!id) { msg("empMsg", "err", "Type your Employee ID."); return; }
+  var hit = EMP_MAP[id.toLowerCase()];
+  if (hit) { showEmp(hit); return; }
   msg("empMsg", "", "Checking...");
   jsonp({ page: "photoPageEmpInfoAPI", empId: id }).then(function(r){
     if (!r || !r.ok) { EMP = null; $("empInfo").classList.add("hide"); $("upCard").classList.add("hide"); msg("empMsg", "err", (r && r.error) || "Employee not found."); return; }
-    EMP = { empId: r.empId, name: r.name, designation: r.designation };
-    $("empInfo").innerHTML = "<b>Name:</b> " + esc(r.name) + "<br><b>Designation:</b> " + esc(r.designation || "-") + "<br><b>Employee ID:</b> " + esc(r.empId);
-    $("empInfo").classList.remove("hide"); msg("empMsg", "", "");
-    PURPOSES = (r.purposes || []).slice().sort(function(a, b){ return a.label < b.label ? -1 : (a.label > b.label ? 1 : 0); });
-    var sel = $("purpSel"); sel.innerHTML = '<option value="">-- Select Purpose --</option>';
-    PURPOSES.forEach(function(p){ var o = document.createElement("option"); o.value = p.code; o.textContent = p.label; sel.appendChild(o); });
-    $("upCard").classList.remove("hide");
+    if (r.purposes) PURP_CACHE = r.purposes;
+    showEmp({ id: r.empId, name: r.name, designation: r.designation });
   }).catch(function(e){ msg("empMsg", "err", e.message); });
 }
 function esc(s){ return String(s || "").replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
 // Changing the ID starts again from step 1.
 $("empId").oninput = function(){ EMP = null; $("empInfo").classList.add("hide"); $("upCard").classList.add("hide"); $("srcRow").classList.add("hide"); msg("empMsg", "", ""); };
 $("checkBtn").onclick = checkEmp;
+loadAll();
 $("empId").onkeydown = function(e){ if (e.key === "Enter") checkEmp(); };
 
 $("purpSel").onchange = function(){ $("purpDesc").classList.toggle("hide", $("purpSel").value !== "OTH"); };
