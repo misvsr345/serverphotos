@@ -1,4 +1,4 @@
-<!-- Build: 27-12-2026 12:10 IST -->
+<!-- Build: 27-12-2026 16:20 IST -->
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -37,8 +37,10 @@ button,.btn{font-size:15px;font-weight:700;padding:12px 14px;border:none;border-
 
 <!-- Step 2: Purpose + Upload Image -->
 <div id="upCard" class="card hide">
-  <label for="purpSel">Photo Purpose</label>
-  <select id="purpSel"></select>
+  <label for="catSel">Photo Type</label>
+  <select id="catSel"></select>
+  <div id="sideBox" class="hide"><label for="sideSel">Front or Back</label><select id="sideSel"></select></div>
+  <div id="holderBox" class="hide"><label for="holderSel">Main or Nominee</label><select id="holderSel"></select></div>
   <input type="text" id="purpDesc" class="hide" placeholder="Describe the photo" maxlength="60">
   <div class="row" style="margin-top:14px"><button class="btn-gold" id="upBtn">🖼 Upload Image</button></div>
   <div id="srcRow" class="row hide">
@@ -94,13 +96,8 @@ function jsonp(params){
 var EMP_MAP = {}, PURP_CACHE = [];
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
 function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-function fillPurposes(list){
-  PURPOSES = (list || []).slice().sort(function(a, b){ return a.label < b.label ? -1 : (a.label > b.label ? 1 : 0); });
-  var sel = $("purpSel"), keep = sel.value;
-  sel.innerHTML = '<option value="">-- Select Purpose --</option>';
-  PURPOSES.forEach(function(p){ var o = document.createElement("option"); o.value = p.code; o.textContent = p.label; sel.appendChild(o); });
-  if (keep) sel.value = keep;
-}
+// The photo type list is fixed in this page. Server purposes are not shown as a flat list any more.
+function fillPurposes(list){ PURPOSES = list || []; }
 function applyAll(d){
   if (!d || !d.list) return;
   EMP_MAP = {};
@@ -143,11 +140,58 @@ $("checkBtn").onclick = checkEmp;
 loadAll();
 $("empId").onkeydown = function(e){ if (e.key === "Enter") checkEmp(); };
 
-$("purpSel").onchange = function(){ $("purpDesc").classList.toggle("hide", $("purpSel").value !== "OTH"); };
+// Photo types: Aadhaar and PAN ask Front/Back first, then Main/Nominee. Customer Photo and Customer Signature ask Main/Nominee.
+var CATS = [
+  {v:"AADHAAR", t:"Aadhaar", side:true, holder:true},
+  {v:"CUSPHOTO", t:"Customer Photo", holder:true},
+  {v:"CUSSIG", t:"Customer Signature", holder:true},
+  {v:"DSR", t:"DSR Photo"},
+  {v:"OTH", t:"Other"},
+  {v:"PAN", t:"PAN Card", side:true, holder:true},
+  {v:"CHK", t:"Stock Checklist Photo"},
+  {v:"STK", t:"Stock Level Photo"}
+];
+var CODES = {
+  AADHAAR: { Front: { Main: "ADF", Nominee: "NADF" }, Back: { Main: "ADB", Nominee: "NADB" } },
+  PAN: { Front: { Main: "PANF", Nominee: "NPANF" }, Back: { Main: "PANB", Nominee: "NPANB" } },
+  CUSPHOTO: { Main: "CUS", Nominee: "NCUS" },
+  CUSSIG: { Main: "SIG", Nominee: "NSIG" },
+  DSR: "DSR", CHK: "CHK", STK: "STK", OTH: "OTH"
+};
+function fillSel(sel, items, ph){
+  sel.innerHTML = '<option value="">-- ' + ph + ' --</option>';
+  items.forEach(function(it){ var o = document.createElement("option"); o.value = it.v; o.textContent = it.t; sel.appendChild(o); });
+}
+function catOf(c){ for (var i = 0; i < CATS.length; i++) if (CATS[i].v === c) return CATS[i]; return null; }
+function buildSteps(){
+  fillSel($("catSel"), CATS.slice().sort(function(a, b){ return a.t < b.t ? -1 : (a.t > b.t ? 1 : 0); }), "Select Photo Type");
+  fillSel($("sideSel"), [{v:"Front", t:"Front"}, {v:"Back", t:"Back"}], "Select Front or Back");
+  fillSel($("holderSel"), [{v:"Main", t:"Main customer"}, {v:"Nominee", t:"Nominee customer"}], "Select Main or Nominee");
+}
+function updateSteps(){
+  var cat = catOf($("catSel").value);
+  var side = !!(cat && cat.side), hold = !!(cat && cat.holder);
+  var showHold = hold && (!side || !!$("sideSel").value);
+  $("sideBox").classList.toggle("hide", !side);
+  $("holderBox").classList.toggle("hide", !showHold);
+  $("purpDesc").classList.toggle("hide", !cat || cat.v !== "OTH");
+}
+// Returns the purpose code from the chosen steps, or "" if a step is still missing.
+function purposeCode(){
+  var cat = catOf($("catSel").value); if (!cat) return "";
+  var node = CODES[cat.v];
+  if (cat.side) { var s = $("sideSel").value; if (!s) return ""; node = node[s]; }
+  if (cat.holder) { var h = $("holderSel").value; if (!h) return ""; node = node[h]; }
+  return typeof node === "string" ? node : "";
+}
+$("catSel").onchange = function(){ $("sideSel").value = ""; $("holderSel").value = ""; updateSteps(); };
+$("sideSel").onchange = function(){ $("holderSel").value = ""; updateSteps(); };
+$("holderSel").onchange = function(){ updateSteps(); };
+buildSteps();
 $("upBtn").onclick = function(){
   if (!EMP) { msg("upMsg", "err", "Check your Employee ID first."); return; }
-  if (!$("purpSel").value) { msg("upMsg", "err", "Select the Photo Purpose first."); return; }
-  if ($("purpSel").value === "OTH" && $("purpDesc").value.trim().length < 2) { msg("upMsg", "err", "Describe the photo (Other purpose)."); return; }
+  if (!purposeCode()) { msg("upMsg", "err", "Select the Photo Type and the options shown."); return; }
+  if ($("catSel").value === "OTH" && $("purpDesc").value.trim().length < 2) { msg("upMsg", "err", "Describe the photo (Other purpose)."); return; }
   msg("upMsg", "", "");
   $("srcRow").classList.toggle("hide");
 };
@@ -217,7 +261,7 @@ function save(dataUrl){
   BUSY = true; $("cropGo").disabled = true; $("cropFull").disabled = true;
   msg("cropMsg", "", "Saving...");
   fetch(WEB, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ page: "photoPageUploadAPI", empId: EMP.empId, purpose: $("purpSel").value, desc: $("purpDesc").value.trim(), dataUrl: dataUrl }) })
+    body: JSON.stringify({ page: "photoPageUploadAPI", empId: EMP.empId, purpose: purposeCode(), desc: $("purpDesc").value.trim(), dataUrl: dataUrl }) })
     .then(function(r){ return r.json(); })
     .then(function(r){
       if (!r || !r.ok) throw new Error((r && r.error) || "Save failed. Try again.");
